@@ -98,6 +98,10 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                   <img
                     src={activeImage}
                     alt={product.name || 'Product'}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null
+                      e.currentTarget.src = '/uploads/dell-inspiron-15.jpg'
+                    }}
                     className="max-w-full max-h-full object-contain drop-shadow-[0_8px_16px_rgba(15,23,42,0.12)] transition-transform duration-200 group-hover:scale-105"
                   />
                 ) : (
@@ -135,6 +139,10 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                       <img
                         src={imgUrl}
                         alt={`Thumb ${idx + 1}`}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null
+                          e.currentTarget.src = '/uploads/dell-inspiron-15.jpg'
+                        }}
                         className="w-full h-full object-contain"
                       />
                     </button>

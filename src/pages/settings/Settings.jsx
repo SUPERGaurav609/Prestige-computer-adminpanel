@@ -24,7 +24,7 @@ const DEFAULT_SETTINGS = {
   tagline: 'Prestige Computer Services (PCS Doha)',
   supportEmail: 'info@pcsdoha.net',
   supportPhone: '+974 4145 3868',
-  currency: 'INR (₹)',
+  currency: 'QAR (ر.ق)',
   timezone: 'Asia/Qatar (GMT+3)',
   address: 'Tower I, 2nd Floor, Office No 201, Al-Mirqab Mall, Al Mirqab Al Jadeed St, Doha, Qatar',
   maintenanceMode: false,
@@ -35,15 +35,15 @@ const DEFAULT_SETTINGS = {
   autoReturnReminder: true,
   minRentalDays: '7',
   depositPercent: '20',
-  lateFeePerDay: '15',
+  lateFeePerDay: '25',
 
   // Payments & Tax
   enableCards: true,
-  enableUpi: true,
+  enableUpi: false,
   enableNetBanking: true,
   enableCod: true,
   liveGatewayMode: true,
-  taxRate: '18',
+  taxRate: '0',
   invoicePrefix: 'PC-INV-',
 
   // Notifications
@@ -722,9 +722,11 @@ export default function Settings() {
                     onChange={(e) => updateField('currency', e.target.value)}
                     className="w-full rounded-lg border border-[#d6dae2] bg-[#f8f9fb] px-3 py-2.5 text-[13px] font-medium text-[#111827] focus:border-[#dc1414] focus:bg-white focus:outline-none"
                   >
-                    <option value="USD ($)">USD ($)</option>
-                    <option value="INR (₹)">INR (₹)</option>
-                    <option value="EUR (€)">EUR (€)</option>
+                    <option value="QAR (ر.ق)">QAR (ر.ق) - Qatari Riyal</option>
+                    <option value="USD ($)">USD ($) - US Dollar</option>
+                    <option value="EUR (€)">EUR (€) - Euro</option>
+                    <option value="SAR (ر.س)">SAR (ر.س) - Saudi Riyal</option>
+                    <option value="AED (د.إ)">AED (د.إ) - UAE Dirham</option>
                   </select>
                 </div>
 
@@ -904,25 +906,19 @@ export default function Settings() {
                   checked={form.enableCards}
                   onChange={(val) => updateField('enableCards', val)}
                   label="Credit & Debit Cards"
-                  description="Accept Visa, Mastercard, RuPay and international cards at checkout."
-                />
-                <ToggleSwitch
-                  checked={form.enableUpi}
-                  onChange={(val) => updateField('enableUpi', val)}
-                  label="UPI Instant Payments"
-                  description="Allow Google Pay, PhonePe, Paytm and BHIM UPI checkouts."
+                  description="Accept Visa, Mastercard, QNB, POS Terminal and Qatari debit cards at checkout."
                 />
                 <ToggleSwitch
                   checked={form.enableNetBanking}
                   onChange={(val) => updateField('enableNetBanking', val)}
-                  label="NetBanking"
-                  description="Enable direct bank transfers for high-value desktop & corporate orders."
+                  label="QNB & Direct Corporate Bank Transfer"
+                  description="Enable direct bank transfers (QNB / QIIB / CBQ) for custom PC builds & B2B rentals."
                 />
                 <ToggleSwitch
                   checked={form.enableCod}
                   onChange={(val) => updateField('enableCod', val)}
-                  label="Cash on Delivery / Store POS"
-                  description="Permit pay-on-delivery or in-store counter settlement."
+                  label="Cash on Delivery / Showroom POS Terminal"
+                  description="Permit pay-on-doorstep or in-store counter settlement at Al-Mirqab Mall."
                 />
                 <ToggleSwitch
                   checked={form.liveGatewayMode}

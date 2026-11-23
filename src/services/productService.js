@@ -15,6 +15,11 @@ export const getFullProductImageUrl = (imagePath) => {
     return imagePath;
   }
   const cleanPath = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+  // If the path is an uploaded asset in /uploads/, return /uploads/filename directly
+  // so Vite static asset serving from admin/public/uploads serves it immediately!
+  if (cleanPath.startsWith('/uploads/')) {
+    return cleanPath;
+  }
   return `${BACKEND_BASE_URL}${cleanPath}`;
 };
 

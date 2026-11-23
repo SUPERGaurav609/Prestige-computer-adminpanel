@@ -10,7 +10,11 @@ export const getFullCategoryImageUrl = (imagePath) => {
   if (imagePath.startsWith('http://') || imagePath.startsWith('https://') || imagePath.startsWith('data:')) {
     return imagePath;
   }
-  return `${BACKEND_BASE_URL}${imagePath}`;
+  const cleanPath = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+  if (cleanPath.startsWith('/uploads/')) {
+    return cleanPath;
+  }
+  return `${BACKEND_BASE_URL}${cleanPath}`;
 };
 
 /**

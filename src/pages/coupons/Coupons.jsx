@@ -13,7 +13,7 @@ import { couponService } from '../../services/couponService'
 
 const DISCOUNT_TYPES = [
   { value: 'percentage', label: 'Percentage (%)', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  { value: 'flat', label: 'Flat Discount (₹)', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
+  { value: 'flat', label: 'Flat Discount (QAR)', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
   { value: 'free_shipping', label: 'Free Shipping', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
 ]
 
@@ -267,8 +267,8 @@ export default function Coupons({ globalSearch = '' }) {
       'Description',
       'Type',
       'Discount Value',
-      'Min Order (INR)',
-      'Max Cap (INR)',
+      'Min Order (QAR)',
+      'Max Cap (QAR)',
       'Used Count',
       'Usage Limit',
       'Status',
@@ -279,7 +279,7 @@ export default function Coupons({ globalSearch = '' }) {
       `"${c.code}"`,
       `"${(c.description || '').replace(/"/g, '""')}"`,
       c.discountType,
-      c.discountType === 'percentage' ? `${c.discountValue}%` : `INR ${c.discountValue}`,
+      c.discountType === 'percentage' ? `${c.discountValue}%` : `QAR ${c.discountValue}`,
       c.minOrderAmount || 0,
       c.maxDiscountAmount || 'N/A',
       c.usedCount || 0,
@@ -482,7 +482,7 @@ export default function Coupons({ globalSearch = '' }) {
             >
               <option value="All">All Discount Types</option>
               <option value="percentage">Percentage (%)</option>
-              <option value="flat">Flat Discount (₹)</option>
+              <option value="flat">Flat Discount (QAR)</option>
               <option value="free_shipping">Free Shipping</option>
             </select>
 
@@ -599,7 +599,7 @@ export default function Coupons({ globalSearch = '' }) {
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                            ₹{Number(coupon.discountValue).toLocaleString('en-IN')} OFF
+                            QAR {Number(coupon.discountValue).toLocaleString()} OFF
                           </span>
                         )}
                       </td>
@@ -610,7 +610,7 @@ export default function Coupons({ globalSearch = '' }) {
                           Min. Spend:{' '}
                           <span className="font-semibold text-[#111827]">
                             {coupon.minOrderAmount
-                              ? `₹${coupon.minOrderAmount.toLocaleString('en-IN')}`
+                              ? `QAR ${coupon.minOrderAmount.toLocaleString()}`
                               : 'No Min.'}
                           </span>
                         </div>
@@ -619,7 +619,7 @@ export default function Coupons({ globalSearch = '' }) {
                             Max Cap:{' '}
                             <span className="font-medium text-[#374151]">
                               {coupon.maxDiscountAmount
-                                ? `₹${coupon.maxDiscountAmount.toLocaleString('en-IN')}`
+                                ? `QAR ${coupon.maxDiscountAmount.toLocaleString()}`
                                 : 'No Cap'}
                             </span>
                           </div>
@@ -833,7 +833,7 @@ export default function Coupons({ globalSearch = '' }) {
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, description: e.target.value }))
                   }
-                  placeholder="e.g. 10% instant discount on orders above ₹10,000"
+                  placeholder="e.g. 10% instant discount on orders above 500 QAR"
                   className="w-full px-3 py-2 rounded-xl border border-[#d1d5db] text-[13px] text-[#111827] outline-none focus:border-[#dc1414] focus:ring-1 focus:ring-[#dc1414]"
                 />
               </div>
@@ -852,7 +852,7 @@ export default function Coupons({ globalSearch = '' }) {
                     className="w-full px-3 py-2 rounded-xl border border-[#d1d5db] bg-white text-[13px] text-[#111827] outline-none focus:border-[#dc1414] focus:ring-1 focus:ring-[#dc1414] cursor-pointer"
                   >
                     <option value="percentage">Percentage Discount (%)</option>
-                    <option value="flat">Flat Cash Discount (₹)</option>
+                    <option value="flat">Flat Cash Discount (QAR)</option>
                     <option value="free_shipping">100% Free Shipping</option>
                   </select>
                 </div>
@@ -862,7 +862,7 @@ export default function Coupons({ globalSearch = '' }) {
                     {formData.discountType === 'percentage'
                       ? 'Discount Percentage (%)'
                       : formData.discountType === 'flat'
-                      ? 'Flat Amount (₹)'
+                      ? 'Flat Amount (QAR)'
                       : 'Free Shipping Value'}
                     <span className="text-[#dc1414]">*</span>
                   </label>
@@ -875,7 +875,7 @@ export default function Coupons({ globalSearch = '' }) {
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, discountValue: e.target.value }))
                     }
-                    placeholder={formData.discountType === 'percentage' ? '10' : '1000'}
+                    placeholder={formData.discountType === 'percentage' ? '10' : '100'}
                     className="w-full px-3 py-2 rounded-xl border border-[#d1d5db] text-[13px] text-[#111827] outline-none focus:border-[#dc1414] focus:ring-1 focus:ring-[#dc1414] disabled:bg-gray-100"
                   />
                 </div>
@@ -885,7 +885,7 @@ export default function Coupons({ globalSearch = '' }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-[12.5px] font-semibold text-[#374151] mb-1">
-                    Minimum Cart Subtotal (₹)
+                    Minimum Cart Subtotal (QAR)
                   </label>
                   <input
                     type="number"
@@ -904,7 +904,7 @@ export default function Coupons({ globalSearch = '' }) {
 
                 <div>
                   <label className="block text-[12.5px] font-semibold text-[#374151] mb-1">
-                    Max Discount Cap (₹)
+                    Max Discount Cap (QAR)
                   </label>
                   <input
                     type="number"

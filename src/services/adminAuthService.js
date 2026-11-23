@@ -43,7 +43,11 @@ export const getFullAvatarUrl = (avatarPath) => {
   if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
     return avatarPath;
   }
-  return `${BACKEND_BASE_URL}${avatarPath}`;
+  const cleanPath = avatarPath.startsWith('/') ? avatarPath : `/${avatarPath}`;
+  if (cleanPath.startsWith('/uploads/')) {
+    return cleanPath;
+  }
+  return `${BACKEND_BASE_URL}${cleanPath}`;
 };
 
 /**

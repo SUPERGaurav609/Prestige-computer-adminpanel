@@ -4,6 +4,7 @@ import AdminLayout from '../layouts/AdminLayout'
 import Login from '../pages/auth/Login'
 import Blogs from '../pages/blogs/Blogs'
 import Categories from '../pages/categories/Categories'
+import Flyers from '../pages/flyers/Flyers'
 import Customers from '../pages/customers/Customers'
 import Enquiries from '../pages/enquiries/Enquiries'
 import Coupons from '../pages/coupons/Coupons'
@@ -15,6 +16,7 @@ import Products from '../pages/products/Products'
 import Rentals from '../pages/rentals/Rentals'
 import Reports from '../pages/reports/Reports'
 import Reviews from '../pages/reviews/Reviews'
+import Policies from '../pages/policies/Policies'
 import Settings from '../pages/settings/Settings'
 import { useAuth } from '../hooks/useAuth'
 
@@ -92,6 +94,10 @@ export default function AppRoutes() {
           element={<Categories globalSearch={searchQuery} />}
         />
         <Route
+          path="flyers"
+          element={<Flyers globalSearch={searchQuery} />}
+        />
+        <Route
           path="inventory"
           element={<Inventory globalSearch={searchQuery} />}
         />
@@ -124,6 +130,7 @@ export default function AppRoutes() {
           element={<Reports globalSearch={searchQuery} />}
         />
         <Route path="blogs" element={<Blogs />} />
+        <Route path="policies" element={<Policies globalSearch={searchQuery} />} />
         <Route path="settings" element={<Settings />} />
         <Route path="reviews" element={<Reviews />} />
       </Route>

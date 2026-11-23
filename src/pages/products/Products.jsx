@@ -52,6 +52,10 @@ function ProductThumb({ imageUrl = '' }) {
         <img
           src={imageUrl}
           alt=""
+          onError={(e) => {
+            e.currentTarget.onerror = null
+            e.currentTarget.src = '/uploads/dell-inspiron-15.jpg'
+          }}
           className="w-full h-full object-contain"
         />
       </div>

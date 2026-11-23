@@ -390,7 +390,14 @@ function OrderDetailModal({ order, onClose, onUpdateStatus, onDeleteOrder }) {
                 </div>
                 {discountPrice > 0 && (
                   <div className="flex items-center justify-between text-emerald-600 font-medium">
-                    <span>Discount Applied</span>
+                    <span className="flex items-center gap-1.5">
+                      <span>Discount Applied</span>
+                      {order.couponCode && (
+                        <span className="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-emerald-100 text-emerald-800 tracking-wider font-mono">
+                          {order.couponCode}
+                        </span>
+                      )}
+                    </span>
                     <span>- {formatMoney(discountPrice)}</span>
                   </div>
                 )}

@@ -1,0 +1,861 @@
+import { useState, useEffect, useMemo } from 'react'
+import { flyerService, getFullFlyerImageUrl } from '../../services/flyerService'
+
+const CATEGORY_OPTIONS = [
+  { label: 'Gaming Division', value: 'Gaming Division', slug: 'gaming', accent: '#dc1414' },
+  { label: 'Business & Enterprise', value: 'Business & Enterprise', slug: 'business', accent: '#2563eb' },
+  { label: 'Genuine Pre-Owned', value: 'Genuine Pre-Owned', slug: 'pre-owned', accent: '#059669' },
+]
+
+const BADGE_PRESETS = [
+  'Valid This Week',
+  'Corporate & Retail',
+  'Limited Stock',
+  'Weekend Special',
+  'New Arrivals',
+]
+
+const COLOR_PRESETS = ['#dc1414', '#2563eb', '#059669', '#7c3aed', '#ea580c']
+
+const getDefaultExpiryDate = (days = 7) => {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toISOString().split('T')[0]
+}
+
+const isFlyerExpired = (f) => {
+  if (f.isExpired !== undefined) return f.isExpired
+  if (!f.validUntil) return false
+  return new Date(f.validUntil) < new Date()
+}
+
+export default function Flyers({ globalSearch = '' }) {
+  const [flyers, setFlyers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [selectedCategory, setSelectedCategory] = useState('All')
+  const [search, setSearch] = useState('')
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingFlyer, setEditingFlyer] = useState(null)
+  const [deleteConfirmId, setDeleteConfirmId] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [toast, setToast] = useState(null)
+
+  // Form State
+  const [formData, setFormData] = useState({
+    title: '',
+    titleAr: '',
+    issueNumber: 'Issue 01',
+    category: 'Gaming Division',
+    categoryAr: '',
+    categorySlug: 'gaming',
+    dateBadge: 'Valid This Week',
+    dateBadgeAr: 'ساري هذا الأسبوع',
+    productCount: '48 Products Inside',
+    productCountAr: '48 منتج متوفر بالنشرة',
+    accentColor: '#dc1414',
+    bgBorder: '#fca5a5',
+    coverImage: '/banner/product.png',
+    link: '/products?category=gaming',
+    whatsappMessage: 'Hi Prestige Computers, I want to inquire about the Weekly Flier deals.',
+    isActive: true,
+    sortOrder: 0,
+    validUntil: getDefaultExpiryDate(7),
+  })
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState('')
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type })
+    setTimeout(() => setToast(null), 3500)
+  }
+
+  const loadFlyers = async () => {
+    try {
+      setLoading(true)
+      const data = await flyerService.getFlyers()
+      setFlyers(data)
+    } catch (err) {
+      showToast(err.message || 'Failed to load flyers', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadFlyers()
+  }, [])
+
+  const filteredFlyers = useMemo(() => {
+    const query = (search || globalSearch).toLowerCase().trim()
+    return flyers.filter((f) => {
+      const expired = isFlyerExpired(f)
+      const matchCat =
+        selectedCategory === 'All' ||
+        (selectedCategory === 'expired' && expired) ||
+        (selectedCategory === 'active' && f.isActive && !expired) ||
+        (f.categorySlug || '').toLowerCase() === selectedCategory.toLowerCase() ||
+        (f.category || '').toLowerCase() === selectedCategory.toLowerCase()
+
+      const matchSearch =
+        !query ||
+        (f.title || '').toLowerCase().includes(query) ||
+        (f.issueNumber || '').toLowerCase().includes(query) ||
+        (f.category || '').toLowerCase().includes(query)
+
+      return matchCat && matchSearch
+    })
+  }, [flyers, selectedCategory, search, globalSearch])
+
+  const openCreateModal = () => {
+    setEditingFlyer(null)
+    setFormData({
+      title: '',
+      titleAr: '',
+      issueNumber: `Issue 0${flyers.length + 1}`,
+      category: 'Gaming Division',
+      categoryAr: 'قسم الألعاب الاحترافية',
+      categorySlug: 'gaming',
+      dateBadge: 'Valid This Week',
+      dateBadgeAr: 'ساري هذا الأسبوع',
+      productCount: '48 Products Inside',
+      productCountAr: '48 منتج متوفر بالنشرة',
+      accentColor: '#dc1414',
+      bgBorder: '#fca5a5',
+      coverImage: '/banner/product.png',
+      link: '/products?category=gaming',
+      whatsappMessage: 'Hi Prestige Computers, I want to inquire about the Weekly Flier deals.',
+      isActive: true,
+      sortOrder: flyers.length + 1,
+      validUntil: getDefaultExpiryDate(7),
+    })
+    setImageFile(null)
+    setImagePreview('/banner/product.png')
+    setModalOpen(true)
+  }
+
+  const openEditModal = (flyer) => {
+    setEditingFlyer(flyer)
+    setFormData({
+      title: flyer.title || '',
+      titleAr: flyer.titleAr || '',
+      issueNumber: flyer.issueNumber || 'Issue 01',
+      category: flyer.category || 'Gaming Division',
+      categoryAr: flyer.categoryAr || '',
+      categorySlug: flyer.categorySlug || 'gaming',
+      dateBadge: flyer.dateBadge || 'Valid This Week',
+      dateBadgeAr: flyer.dateBadgeAr || 'ساري هذا الأسبوع',
+      productCount: flyer.productCount || '48 Products Inside',
+      productCountAr: flyer.productCountAr || '48 منتج متوفر بالنشرة',
+      accentColor: flyer.accentColor || '#dc1414',
+      bgBorder: flyer.bgBorder || '#fca5a5',
+      coverImage: flyer.coverImage || '/banner/product.png',
+      link: flyer.link || '/products?category=gaming',
+      whatsappMessage: flyer.whatsappMessage || '',
+      isActive: flyer.isActive !== false,
+      sortOrder: flyer.sortOrder ?? 0,
+      validUntil: flyer.validUntil ? new Date(flyer.validUntil).toISOString().split('T')[0] : '',
+    })
+    setImageFile(null)
+    setImagePreview(getFullFlyerImageUrl(flyer.coverImage))
+    setModalOpen(true)
+  }
+
+  const handleCategorySelect = (e) => {
+    const val = e.target.value
+    const found = CATEGORY_OPTIONS.find((c) => c.value === val)
+    setFormData((prev) => ({
+      ...prev,
+      category: val,
+      categorySlug: found?.slug || 'gaming',
+      accentColor: found?.accent || prev.accentColor,
+      link: `/products?category=${found?.slug || 'gaming'}`,
+    }))
+  }
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      setImageFile(file)
+      setImagePreview(URL.createObjectURL(file))
+    }
+  }
+
+  const handleSave = async (e) => {
+    e.preventDefault()
+    if (!formData.title.trim()) {
+      showToast('Title is required', 'error')
+      return
+    }
+
+    try {
+      setSaving(true)
+      let payload
+      if (imageFile) {
+        payload = new FormData()
+        Object.entries(formData).forEach(([k, v]) => {
+          payload.append(k, v)
+        })
+        payload.append('coverImage', imageFile)
+      } else {
+        payload = formData
+      }
+
+      if (editingFlyer) {
+        const updated = await flyerService.updateFlyer(editingFlyer._id, payload)
+        setFlyers((prev) =>
+          prev.map((f) => (f._id === editingFlyer._id ? updated : f))
+        )
+        showToast('Flyer updated successfully')
+      } else {
+        const created = await flyerService.createFlyer(payload)
+        setFlyers((prev) => [created, ...prev])
+        showToast('Flyer created successfully')
+      }
+      setModalOpen(false)
+    } catch (err) {
+      showToast(err.message || 'Operation failed', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleToggleStatus = async (id) => {
+    try {
+      const updated = await flyerService.toggleStatus(id)
+      setFlyers((prev) =>
+        prev.map((f) => (f._id === id ? { ...f, isActive: updated.isActive } : f))
+      )
+      showToast(`Flyer is now ${updated.isActive ? 'Active' : 'Hidden'}`)
+    } catch (err) {
+      showToast(err.message || 'Failed to toggle status', 'error')
+    }
+  }
+
+  const handleDelete = async (id) => {
+    try {
+      await flyerService.deleteFlyer(id)
+      setFlyers((prev) => prev.filter((f) => f._id !== id))
+      setDeleteConfirmId(null)
+      showToast('Flyer deleted successfully')
+    } catch (err) {
+      showToast(err.message || 'Failed to delete flyer', 'error')
+    }
+  }
+
+  const handleRenew = async (id, days = 7) => {
+    try {
+      const updated = await flyerService.renewFlyer(id, days)
+      setFlyers((prev) =>
+        prev.map((f) => (f._id === id ? { ...f, ...updated } : f))
+      )
+      showToast(`Flyer renewed successfully for ${days} days!`)
+    } catch (err) {
+      showToast(err.message || 'Failed to renew flyer', 'error')
+    }
+  }
+
+  const stats = {
+    total: flyers.length,
+    active: flyers.filter((f) => f.isActive && !isFlyerExpired(f)).length,
+    expired: flyers.filter(isFlyerExpired).length,
+    gaming: flyers.filter((f) => f.categorySlug === 'gaming').length,
+    business: flyers.filter((f) => f.categorySlug === 'business').length,
+    preowned: flyers.filter((f) => f.categorySlug === 'pre-owned').length,
+  }
+
+  return (
+    <div className="p-4 sm:p-6 space-y-6">
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg border text-sm font-semibold flex items-center gap-2 transition-all ${
+            toast.type === 'error'
+              ? 'bg-red-50 border-red-300 text-red-700'
+              : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+          }`}
+        >
+          <span>{toast.type === 'error' ? '⚠️' : '✓'}</span>
+          <span>{toast.message}</span>
+        </div>
+      )}
+
+      {/* Page Header (Crisp Light Theme Typography) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black text-[#111827] tracking-tight flex items-center gap-2.5">
+            <span className="w-2.5 h-6 rounded-full bg-[#dc1414]" />
+            <span>Weekly Promotional Fliers</span>
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-[#4b5563] font-medium">
+            Publish and manage interactive digital flyers for Gaming, Business & Genuine Pre-Owned divisions
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#dc1414] hover:bg-[#b91010] active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
+        >
+          <span className="text-base leading-none">+</span>
+          <span>Publish New Flier</span>
+        </button>
+      </div>
+
+      {/* KPI Stats Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 shadow-xs">
+          <p className="text-xs text-[#6b7280] font-semibold">Total Fliers</p>
+          <p className="mt-1.5 text-2xl font-black text-[#111827]">{stats.total}</p>
+        </div>
+        <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 shadow-xs">
+          <p className="text-xs text-emerald-600 font-semibold">Active & Valid</p>
+          <p className="mt-1.5 text-2xl font-black text-emerald-600">{stats.active}</p>
+        </div>
+        <div className={`border rounded-xl p-4 shadow-xs transition-colors ${
+          stats.expired > 0 ? 'bg-red-50/60 border-red-200' : 'bg-white border-[#e5e7eb]'
+        }`}>
+          <p className={`text-xs font-semibold ${stats.expired > 0 ? 'text-red-700' : 'text-[#6b7280]'}`}>
+            Expired Fliers
+          </p>
+          <p className={`mt-1.5 text-2xl font-black ${stats.expired > 0 ? 'text-red-600' : 'text-[#111827]'}`}>
+            {stats.expired}
+          </p>
+        </div>
+        <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 shadow-xs">
+          <p className="text-xs text-[#2563eb] font-semibold">Gaming & Business</p>
+          <p className="mt-1.5 text-2xl font-black text-[#2563eb]">{stats.gaming + stats.business + stats.preowned}</p>
+        </div>
+      </div>
+
+      {/* Controls Bar: Search & Category Filters */}
+      <div className="bg-white border border-[#e5e7eb] rounded-xl p-3 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {['All', 'active', 'expired', 'gaming', 'business', 'pre-owned'].map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer capitalize ${
+                selectedCategory.toLowerCase() === cat.toLowerCase()
+                  ? cat === 'expired'
+                    ? 'bg-red-600 text-white shadow-xs'
+                    : 'bg-[#dc1414] text-white shadow-xs'
+                  : 'bg-[#f3f4f6] text-[#374151] hover:bg-[#e5e7eb]'
+              }`}
+            >
+              {cat === 'All'
+                ? 'All Divisions'
+                : cat === 'active'
+                ? `Active (${stats.active})`
+                : cat === 'expired'
+                ? `⚠️ Expired (${stats.expired})`
+                : cat === 'pre-owned'
+                ? 'Pre-Owned'
+                : cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative min-w-[240px]">
+          <input
+            type="text"
+            placeholder="Search fliers..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-1.5 text-xs text-[#111827] placeholder-[#9ca3af] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+          />
+        </div>
+      </div>
+
+      {/* Fliers Cards Grid */}
+      {loading ? (
+        <div className="py-16 text-center text-[#6b7280]">
+          <div className="w-8 h-8 border-2 border-[#dc1414] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm font-medium">Loading Weekly Fliers from Database...</p>
+        </div>
+      ) : filteredFlyers.length === 0 ? (
+        <div className="bg-white border border-[#e5e7eb] rounded-xl p-12 text-center text-[#6b7280] shadow-xs">
+          <p className="text-sm font-medium">No fliers match your search criteria.</p>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="mt-3 px-4 py-1.5 rounded-lg bg-[#dc1414] text-white text-xs font-bold cursor-pointer"
+          >
+            Create Your First Flier
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredFlyers.map((flier) => {
+            const expired = isFlyerExpired(flier)
+            return (
+              <div
+                key={flier._id}
+                className={`bg-white border rounded-2xl p-5 flex flex-col justify-between transition-all shadow-xs ${
+                  expired
+                    ? 'border-red-200 bg-red-50/20 hover:border-red-300 hover:shadow-md'
+                    : flier.isActive
+                    ? 'border-[#e5e7eb] hover:border-[#dc1414]/40 hover:shadow-md'
+                    : 'border-dashed border-gray-300 opacity-65'
+                }`}
+              >
+                <div>
+                  {/* Badge Row */}
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className="px-2.5 py-0.5 rounded-full text-[10.5px] font-black uppercase text-white tracking-wider shadow-xs"
+                        style={{ backgroundColor: expired ? '#991b1b' : (flier.accentColor || '#dc1414') }}
+                      >
+                        {expired ? 'EXPIRED' : flier.dateBadge}
+                      </span>
+                      {expired ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-red-100 text-red-700 border border-red-300">
+                          ⚠️ Offer Ended
+                        </span>
+                      ) : flier.validUntil ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Valid till {new Date(flier.validUntil).toLocaleDateString()}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="text-[11.5px] font-bold text-[#6b7280]">
+                      {flier.productCount}
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#9ca3af]">
+                    {flier.category}
+                  </p>
+
+                  <h3 className="text-base sm:text-lg font-black text-[#111827] mt-1 leading-snug">
+                    {flier.title}
+                  </h3>
+                  {flier.titleAr && (
+                    <p className="text-xs text-[#4b5563] font-arabic mt-0.5" dir="rtl">
+                      {flier.titleAr}
+                    </p>
+                  )}
+
+                  {/* Cover Image Preview (Clean Light Container) */}
+                  <div className="my-3 relative h-40 rounded-xl overflow-hidden bg-[#f8f9fb] border border-[#e5e7eb] flex items-center justify-center p-2">
+                    <img
+                      src={getFullFlyerImageUrl(flier.coverImage)}
+                      alt={flier.title}
+                      className={`max-h-full max-w-full object-contain ${expired ? 'grayscale-40 opacity-75' : ''}`}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null
+                        e.currentTarget.src = '/banner/product.png'
+                      }}
+                    />
+                    {expired && (
+                      <div className="absolute inset-0 bg-red-950/75 backdrop-blur-xs flex flex-col items-center justify-center p-3 text-center z-10">
+                        <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-black uppercase tracking-wider shadow-md mb-1.5">
+                          ⚠️ Offer Expired
+                        </span>
+                        <p className="text-[11px] text-white/90 font-medium">
+                          {flier.validUntil ? `Ended on ${new Date(flier.validUntil).toLocaleDateString()}` : 'Validity ended'}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleRenew(flier._id, 7)}
+                          className="mt-2 px-3 py-1 rounded-lg bg-white text-red-700 hover:bg-red-50 text-xs font-bold cursor-pointer shadow-sm transition-all"
+                        >
+                          ⚡ Renew for 7 Days
+                        </button>
+                      </div>
+                    )}
+                    {!flier.isActive && !expired && (
+                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                        <span className="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-300 text-xs font-bold uppercase">
+                          Hidden from Website
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="text-[11.5px] text-[#4b5563] truncate">
+                    <span className="text-[#9ca3af] font-semibold">Target Link:</span> {flier.link}
+                  </p>
+                </div>
+
+                {/* Card Footer Controls */}
+                <div className="mt-4 pt-3.5 border-t border-[#f3f4f6] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStatus(flier._id)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors border ${
+                        flier.isActive
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                          : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'
+                      }`}
+                    >
+                      {flier.isActive ? 'Active' : 'Hidden'}
+                    </button>
+                    <span className="text-[11px] text-[#9ca3af] font-semibold">Order: {flier.sortOrder}</span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {expired && (
+                      <button
+                        type="button"
+                        onClick={() => handleRenew(flier._id, 7)}
+                        className="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-bold cursor-pointer transition-colors"
+                        title="Extend validity for 7 more days"
+                      >
+                        ⚡ Renew (+7d)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(flier)}
+                      className="px-2.5 py-1 rounded-md bg-[#f3f4f6] hover:bg-[#e5e7eb] text-[#1f2937] text-xs font-semibold cursor-pointer transition-colors border border-[#e5e7eb]"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmId(flier._id)}
+                      className="px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-100 text-[#dc1414] text-xs font-semibold cursor-pointer transition-colors border border-red-200"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setModalOpen(false)}
+        >
+          <div
+            className="bg-white border border-[#e5e7eb] rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto text-[#111827]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-[#e5e7eb] mb-4">
+              <h2 className="text-lg font-black text-[#111827]">
+                {editingFlyer ? 'Edit Promotional Flier' : 'Publish New Weekly Flier'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-[#374151] flex items-center justify-center cursor-pointer transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4">
+              {/* Title En & Ar */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Flier Title (English) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="e.g. Gaming Flier — Issue 01"
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Flier Title (Arabic)
+                  </label>
+                  <input
+                    type="text"
+                    dir="rtl"
+                    value={formData.titleAr}
+                    onChange={(e) => setFormData({ ...formData, titleAr: e.target.value })}
+                    placeholder="نشرة أجهزة الألعاب..."
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+                  />
+                </div>
+              </div>
+
+              {/* Division / Category & Issue */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Store Division / Category *
+                  </label>
+                  <select
+                    value={formData.category}
+                    onChange={handleCategorySelect}
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+                  >
+                    {CATEGORY_OPTIONS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Issue Tag
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.issueNumber}
+                    onChange={(e) => setFormData({ ...formData, issueNumber: e.target.value })}
+                    placeholder="e.g. Issue 01"
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+                  />
+                </div>
+              </div>
+
+              {/* Badge & Products Count */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Date / Offer Badge
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.dateBadge}
+                    onChange={(e) => setFormData({ ...formData, dateBadge: e.target.value })}
+                    placeholder="Valid This Week"
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+                  />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {BADGE_PRESETS.map((bp) => (
+                      <button
+                        key={bp}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, dateBadge: bp })}
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-[#4b5563] hover:bg-gray-200"
+                      >
+                        {bp}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Product Count Inside
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.productCount}
+                    onChange={(e) => setFormData({ ...formData, productCount: e.target.value })}
+                    placeholder="e.g. 48 Products Inside"
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+                  />
+                </div>
+              </div>
+
+              {/* Accent Color */}
+              <div>
+                <label className="block text-xs font-bold text-[#374151] mb-1">
+                  Accent Color
+                </label>
+                <div className="flex items-center gap-2">
+                  {COLOR_PRESETS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, accentColor: color })}
+                      style={{ backgroundColor: color }}
+                      className={`w-7 h-7 rounded-full transition-transform cursor-pointer ${
+                        formData.accentColor === color ? 'scale-125 ring-2 ring-gray-400' : 'opacity-80'
+                      }`}
+                    />
+                  ))}
+                  <input
+                    type="text"
+                    value={formData.accentColor}
+                    onChange={(e) => setFormData({ ...formData, accentColor: e.target.value })}
+                    className="bg-[#f8f9fb] border border-[#d6dae2] rounded px-2 py-1 text-xs text-[#111827] w-24 text-center font-mono ml-2 focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* Validity & Expiry Date (Auto-Expired Detection) */}
+              <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl p-3.5 space-y-2">
+                <div className="flex items-center justify-between flex-wrap gap-1">
+                  <label className="block text-xs font-bold text-[#111827]">
+                    Validity / Expiry Date (تاريخ انتهاء الصلاحية)
+                  </label>
+                  {formData.validUntil && new Date(formData.validUntil) < new Date() && (
+                    <span className="text-[10.5px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+                      ⚠️ Date is in the past (Will show as EXPIRED)
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="date"
+                  value={formData.validUntil}
+                  onChange={(e) => setFormData({ ...formData, validUntil: e.target.value })}
+                  className="w-full bg-white border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:outline-none focus:border-[#dc1414]"
+                />
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[11px] text-[#6b7280] font-medium mr-1">Quick Presets:</span>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, validUntil: getDefaultExpiryDate(7) })}
+                    className="text-[10.5px] px-2 py-1 rounded bg-white border border-gray-200 text-[#374151] hover:bg-gray-100 font-medium cursor-pointer"
+                  >
+                    +7 Days (1 Week)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, validUntil: getDefaultExpiryDate(14) })}
+                    className="text-[10.5px] px-2 py-1 rounded bg-white border border-gray-200 text-[#374151] hover:bg-gray-100 font-medium cursor-pointer"
+                  >
+                    +14 Days (2 Weeks)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, validUntil: getDefaultExpiryDate(30) })}
+                    className="text-[10.5px] px-2 py-1 rounded bg-white border border-gray-200 text-[#374151] hover:bg-gray-100 font-medium cursor-pointer"
+                  >
+                    +30 Days (1 Month)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, validUntil: '' })}
+                    className="text-[10.5px] px-2 py-1 rounded bg-white border border-gray-200 text-gray-500 hover:bg-gray-100 cursor-pointer"
+                  >
+                    Clear (Never Expire)
+                  </button>
+                </div>
+                <p className="text-[11px] text-[#6b7280]">
+                  Jab yeh date pass ho jayegi, flyer par website & admin me auto <strong>"EXPIRED"</strong> status show hoga jab tak new flier add ya renew na ho.
+                </p>
+              </div>
+
+              {/* Cover Image Upload / URL */}
+              <div>
+                <label className="block text-xs font-bold text-[#374151] mb-1">
+                  Cover Mockup Image
+                </label>
+                <div className="flex items-center gap-3">
+                  {imagePreview && (
+                    <div className="w-16 h-16 rounded-lg bg-[#f8f9fb] border border-[#d6dae2] overflow-hidden flex items-center justify-center shrink-0 p-1">
+                      <img src={imagePreview} alt="Preview" className="max-h-full max-w-full object-contain" />
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="text-xs text-[#6b7280] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-gray-100 file:text-[#111827] file:text-xs file:font-bold hover:file:bg-gray-200 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {/* Target Link & Sort Order */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Storefront Target Link
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.link}
+                    onChange={(e) => setFormData({ ...formData, link: e.target.value })}
+                    placeholder="/products?category=gaming"
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Display Sort Order
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.sortOrder}
+                    onChange={(e) => setFormData({ ...formData, sortOrder: e.target.value })}
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
+                  />
+                </div>
+              </div>
+
+              {/* Active Toggle */}
+              <div className="flex items-center gap-3 pt-2">
+                <input
+                  type="checkbox"
+                  id="flierActiveCheckbox"
+                  checked={formData.isActive}
+                  onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                  className="w-4 h-4 rounded border-gray-300 text-[#dc1414] focus:ring-[#dc1414] cursor-pointer"
+                />
+                <label htmlFor="flierActiveCheckbox" className="text-xs text-[#374151] font-semibold cursor-pointer">
+                  Publish Live to Website Storefront Immediately
+                </label>
+              </div>
+
+              {/* Submit Buttons */}
+              <div className="pt-4 border-t border-[#e5e7eb] flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-[#374151] font-bold text-xs cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-[#dc1414] hover:bg-[#b91010] text-white font-bold text-xs cursor-pointer transition-colors shadow-sm disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : editingFlyer ? 'Save Changes' : 'Publish Flier'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setDeleteConfirmId(null)}
+        >
+          <div
+            className="bg-white border border-[#e5e7eb] rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center text-[#111827]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-12 rounded-full bg-red-100 text-[#dc1414] flex items-center justify-center mx-auto mb-3 text-xl font-bold">
+              ⚠️
+            </div>
+            <h3 className="text-base font-black text-[#111827]">Delete Promotional Flier?</h3>
+            <p className="text-xs text-[#4b5563] mt-1.5">
+              This will remove this flier card from the website homepage immediately.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmId(null)}
+                className="px-4 py-2 rounded-xl bg-gray-100 text-[#374151] font-bold text-xs cursor-pointer hover:bg-gray-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDelete(deleteConfirmId)}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer shadow-sm"
+              >
+                Yes, Delete Flier
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

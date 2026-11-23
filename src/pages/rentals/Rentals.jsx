@@ -25,7 +25,7 @@ const DEPOSIT_FILTERS = ['All Deposits', 'Pending', 'Held', 'Paid', 'Refunded', 
 const ITEMS_PER_PAGE = 8
 
 function formatMoney(amount) {
-  return `₹${Number(amount || 0).toLocaleString('en-IN')}`
+  return `QAR ${Number(amount || 0).toLocaleString('en-US')}`
 }
 
 function getInitials(name = '') {
@@ -167,7 +167,7 @@ function normalizeRental(r) {
   const tenure = r.tenureType ? r.tenureType.charAt(0).toUpperCase() + r.tenureType.slice(1) : 'Monthly'
 
   const formattedStart = r.startDate
-    ? new Date(r.startDate).toLocaleDateString('en-IN', {
+    ? new Date(r.startDate).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -175,7 +175,7 @@ function normalizeRental(r) {
     : 'N/A'
 
   const formattedDue = r.endDate
-    ? new Date(r.endDate).toLocaleDateString('en-IN', {
+    ? new Date(r.endDate).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -191,7 +191,7 @@ function normalizeRental(r) {
     phone: r.customer?.phone || r.user?.phone || 'N/A',
     address: [r.customer?.address, r.customer?.city, r.customer?.state, r.customer?.postalCode]
       .filter(Boolean)
-      .join(', ') || 'Kanpur, UP',
+      .join(', ') || 'Doha, Qatar',
     device: r.productSnapshot?.title || r.product?.title || 'Prestige Rental Device',
     deviceSpecs: r.productSnapshot?.specs || '',
     serial: r.serialNumber ? `SN: ${r.serialNumber}` : 'Unassigned',
@@ -215,7 +215,7 @@ function normalizeRental(r) {
     status: displayStatus,
     rawStatus,
     kycStatus: (r.kycStatus || 'pending').toLowerCase(),
-    kycDetails: r.kycDetails || { documentType: 'Aadhaar Card', documentNumber: 'N/A' },
+    kycDetails: r.kycDetails || { documentType: 'Qatar ID (QID)', documentNumber: 'N/A' },
     notes: r.notes || '',
   }
 }
@@ -339,11 +339,33 @@ function RentalDetailModal({ rental, onClose, onUpdate, isUpdating }) {
                   )}
                 </div>
                 <p className="text-[12px] text-[#374151] mt-1.5 font-medium">
-                  Doc: {rental.kycDetails?.documentType || 'Aadhaar Card'}
+                  Doc: {rental.kycDetails?.documentType || 'Qatar ID (QID)'}
                 </p>
                 <p className="text-[12px] font-mono font-bold text-[#111827]">
                   ID: {rental.kycDetails?.documentNumber || 'Provided'}
                 </p>
+                {rental.kycDetails?.documentFile && (
+                  <div className="mt-2">
+                    {rental.kycDetails.documentFile.startsWith('data:image') ? (
+                      <a
+                        href={rental.kycDetails.documentFile}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-block"
+                      >
+                        <img
+                          src={rental.kycDetails.documentFile}
+                          alt="KYC Document"
+                          className="w-16 h-12 object-cover rounded border border-gray-200 hover:scale-105 transition-transform"
+                        />
+                      </a>
+                    ) : (
+                      <span className="text-[11px] text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                        File: {rental.kycDetails.documentFile.slice(0, 24)}...
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="pt-2">
