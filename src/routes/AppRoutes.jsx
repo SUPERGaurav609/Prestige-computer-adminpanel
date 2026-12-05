@@ -18,6 +18,7 @@ import Reports from '../pages/reports/Reports'
 import Reviews from '../pages/reviews/Reviews'
 import Policies from '../pages/policies/Policies'
 import Settings from '../pages/settings/Settings'
+import Offers from '../pages/offers/Offers'
 import { useAuth } from '../hooks/useAuth'
 
 function ProtectedRoute({ isAuthenticated, loading, children }) {
@@ -133,6 +134,7 @@ export default function AppRoutes() {
         <Route path="policies" element={<Policies globalSearch={searchQuery} />} />
         <Route path="settings" element={<Settings />} />
         <Route path="reviews" element={<Reviews />} />
+        <Route path="offers" element={<Offers />} />
       </Route>
 
       {/* Fallback Route */}

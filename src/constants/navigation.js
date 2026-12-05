@@ -3,6 +3,7 @@ export const SIDEBAR_NAV_ITEMS = [
   { id: 'categories', label: 'Categories', path: '/categories', icon: 'categories', hasArrow: true },
   { id: 'products', label: 'Products', path: '/products', icon: 'products', hasArrow: true },
   { id: 'flyers', label: 'Weekly Fliers', path: '/flyers', icon: 'flyers', hasArrow: true },
+  { id: 'offers', label: 'Weekly Offers', path: '/offers', icon: 'coupons', hasArrow: true },
   { id: 'inventory', label: 'Inventory & Stock', path: '/inventory', icon: 'inventory', hasArrow: true },
   { id: 'orders', label: 'Orders', path: '/orders', icon: 'orders', hasArrow: true },
   { id: 'rentals', label: 'Rentals', path: '/rentals', icon: 'rentals', hasArrow: true },
