@@ -27,7 +27,7 @@ const TYPE_FILTERS = ['All Types', 'Purchase', 'Rental']
 const ITEMS_PER_PAGE = 8
 
 function formatMoney(amount) {
-  return `₹${Number(amount || 0).toLocaleString('en-IN')}`
+  return `QAR ${Number(amount || 0).toLocaleString('en-US')}`
 }
 
 function getOrderTotal(order) {
@@ -588,7 +588,7 @@ function CreateOrderModal({ isOpen, onClose, onCreate }) {
     const parsedQty = Math.max(1, Number.parseInt(qty, 10) || 1)
     const parsedPrice = Number.parseFloat(price)
     if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
-      setError('Please enter a valid price in ₹.')
+      setError('Please enter a valid price in QAR.')
       return
     }
 
@@ -796,7 +796,7 @@ function CreateOrderModal({ isOpen, onClose, onCreate }) {
             </div>
             <div>
               <label className="block text-[12px] font-medium text-[#374151] mb-1.5">
-                Price (₹)
+                Price (QAR)
               </label>
               <input
                 type="number"
@@ -1139,7 +1139,7 @@ export default function Orders({ globalSearch = '' }) {
       'Address',
       'Products',
       'Type',
-      'Total (INR)',
+      'Total (QAR)',
       'Payment Method',
       'Payment Status',
       'Order Status',

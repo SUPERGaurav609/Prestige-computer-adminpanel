@@ -838,7 +838,7 @@ export default function Enquiries({ globalSearch = '' }) {
                 rows={3}
                 value={editingNotes}
                 onChange={(e) => setEditingNotes(e.target.value)}
-                placeholder="e.g. Called customer on 21 Nov, offered Dell Inspiron quote at ₹48,000..."
+                placeholder="e.g. Called customer on 21 Nov, offered Dell Inspiron quote at QAR 2,400..."
                 className="w-full p-3 rounded-xl border border-[#d1d5db] text-[13px] text-[#111827] placeholder-[#9ca3af] outline-none focus:border-[#dc1414] focus:ring-1 focus:ring-[#dc1414] transition-all resize-y"
               />
               <div className="mt-2 flex justify-end">

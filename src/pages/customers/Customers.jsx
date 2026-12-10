@@ -18,7 +18,7 @@ const SORT_OPTIONS = ['Newest First', 'Highest Spend', 'Most Orders', 'Name (A-Z
 const ITEMS_PER_PAGE = 8
 
 function formatMoney(amount) {
-  return `₹${Number(amount || 0).toLocaleString('en-IN')}`
+  return `QAR ${Number(amount || 0).toLocaleString('en-US')}`
 }
 
 function getInitials(name = '') {
@@ -735,7 +735,7 @@ export default function Customers({ globalSearch = '' }) {
     return [
       {
         label: 'Total Customers',
-        value: customers.length.toLocaleString('en-IN'),
+        value: customers.length.toLocaleString('en-US'),
         sub: 'Registered user accounts',
         icon: UsersIcon,
         tone: 'red',
@@ -878,7 +878,7 @@ export default function Customers({ globalSearch = '' }) {
       'Segment',
       'Orders',
       'Rentals',
-      'Total Spent (INR)',
+      'Total Spent (QAR)',
       'KYC',
       'Status',
     ]

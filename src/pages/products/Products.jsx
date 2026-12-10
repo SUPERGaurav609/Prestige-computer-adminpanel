@@ -19,8 +19,8 @@ const PRODUCT_TYPES = ['Buy & Rent', 'Buy Only', 'Rent Only']
 const ITEMS_PER_PAGE = 6
 
 function formatPrice(value) {
-  if (value === null || value === undefined || isNaN(value)) return '₹0.00'
-  return `₹${Number(value).toLocaleString('en-IN', {
+  if (value === null || value === undefined || isNaN(value)) return 'QAR 0.00'
+  return `QAR ${Number(value).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`
@@ -299,7 +299,7 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
       if (type === 'Buy & Rent' || type === 'Rent Only') {
         if (!Number.isNaN(parsedRent) && parsedRent > 0) {
           formData.append('rentPerMonth', String(parsedRent))
-          formData.append('rentPrice', `₹${parsedRent.toLocaleString('en-IN')}/mo`)
+          formData.append('rentPrice', `QAR ${parsedRent.toLocaleString('en-US')}/mo`)
         } else {
           formData.append('rentPerMonth', '0')
           formData.append('rentPrice', '')
@@ -577,7 +577,7 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
                 <label className="block text-[12px] font-medium text-[#374151] mb-1.5">
-                  Sale Price (₹) <span className="text-red-500">*</span>
+                  Sale Price (QAR) <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -593,7 +593,7 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
 
               <div>
                 <label className="block text-[12px] font-medium text-[#374151] mb-1.5">
-                  Compare Price (₹)
+                  Compare Price (QAR)
                 </label>
                 <input
                   type="number"
@@ -670,11 +670,11 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                      Monthly Rental Rate (₹/month) <span className="text-red-500">*</span>
+                      Monthly Rental Rate (QAR/month) <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] font-bold text-[#6b7280]">
-                        ₹
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#6b7280]">
+                        QAR
                       </span>
                       <input
                         type="number"
@@ -682,8 +682,8 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
                         step="1"
                         value={rentPrice}
                         onChange={(e) => setRentPrice(e.target.value)}
-                        placeholder="2500"
-                        className={`${inputClass} pl-7`}
+                        placeholder="250"
+                        className={`${inputClass} pl-12`}
                       />
                     </div>
                     <p className="mt-1 text-[11px] text-[#6b7280]">
@@ -693,11 +693,11 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
 
                   <div>
                     <label className="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                      Refundable Security Deposit (₹)
+                      Refundable Security Deposit (QAR)
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] font-bold text-[#6b7280]">
-                        ₹
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#6b7280]">
+                        QAR
                       </span>
                       <input
                         type="number"
@@ -705,8 +705,8 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
                         step="1"
                         value={deposit}
                         onChange={(e) => setDeposit(e.target.value)}
-                        placeholder="8000"
-                        className={`${inputClass} pl-7`}
+                        placeholder="500"
+                        className={`${inputClass} pl-12`}
                       />
                     </div>
                     <p className="mt-1 text-[11px] text-[#6b7280]">
@@ -719,7 +719,7 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
                   <div className="p-2.5 rounded-lg bg-white border border-rose-200/80 flex items-center justify-between text-xs">
                     <span className="text-gray-600 font-medium">Storefront Button Preview:</span>
                     <span className="font-bold text-[#dc1414] bg-rose-50 px-2.5 py-1 rounded border border-rose-200">
-                      Rent from ₹{Number(rentPrice).toLocaleString('en-IN')}/mo
+                      Rent from QAR {Number(rentPrice).toLocaleString('en-US')}/mo
                     </span>
                   </div>
                 )}
@@ -739,7 +739,7 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
                 </p>
               </div>
               <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isFreeDelivery ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
-                {isFreeDelivery ? '✓ Free Delivery' : `Paid: ₹${Number(deliveryCharge || 0)}`}
+                {isFreeDelivery ? '✓ Free Delivery' : `Paid: QAR ${Number(deliveryCharge || 0)}`}
               </span>
             </div>
 
@@ -804,11 +804,11 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
             {!isFreeDelivery && (
               <div className="pt-1">
                 <label className="block text-[12px] font-medium text-[#374151] mb-1.5">
-                  Delivery Charge Amount (₹) <span className="text-red-500">*</span>
+                  Delivery Charge Amount (QAR) <span className="text-red-500">*</span>
                 </label>
                 <div className="relative max-w-xs">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-[13px] font-bold">
-                    ₹
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-[12px] font-bold">
+                    QAR
                   </span>
                   <input
                     type="number"
@@ -817,7 +817,8 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
                     required={!isFreeDelivery}
                     value={deliveryCharge}
                     onChange={(e) => setDeliveryCharge(e.target.value)}
-                    placeholder="e.g. 150"
+                    placeholder="e.g. 30"
+                    className={`${inputClass} pl-12`}
                     className={`${inputClass} pl-8`}
                   />
                 </div>
@@ -1344,11 +1345,11 @@ export default function Products({ globalSearch = '' }) {
                         <div>{formatPrice(product.price)}</div>
                         {product.type !== 'Buy Only' && (Number(product.rentPerMonth) > 0 || product.rentPrice) && (
                           <div className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#dc1414] bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded mt-0.5">
-                            Rent: {product.rentPrice || `₹${Number(product.rentPerMonth).toLocaleString('en-IN')}/mo`}
+                            Rent: {product.rentPrice || `QAR ${Number(product.rentPerMonth).toLocaleString('en-US')}/mo`}
                           </div>
                         )}
                         <span className="text-[10.5px] font-medium text-emerald-600 block leading-tight mt-0.5">
-                          {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0 ? 'Free Delivery' : `+₹${product.deliveryCharge} delivery`}
+                          {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0 ? 'Free Delivery' : `+QAR ${product.deliveryCharge} delivery`}
                         </span>
                       </td>
                       <td className="py-3.5 px-3 text-center font-medium text-[#111827]">

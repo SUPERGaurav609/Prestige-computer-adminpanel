@@ -18,7 +18,7 @@ import { rentalService } from '../../services/rentalService'
 const DATE_RANGES = ['Last 7 Days', 'Last 30 Days', 'Last 90 Days', 'This Year']
 
 const formatMoney = (val) =>
-  `₹${Math.round(val || 0).toLocaleString('en-IN')}`
+  `QAR ${Math.round(val || 0).toLocaleString('en-US')}`
 
 function buildSmoothPath(points) {
   if (points.length < 2) return ''
@@ -186,7 +186,7 @@ function SalesRentalChart({ chartPoints = [], loading = false }) {
                     fontSize="11"
                     fontWeight="500"
                   >
-                    {tick === 0 ? '0' : `₹${tick}k`}
+                    {tick === 0 ? '0' : `QAR ${tick}k`}
                   </text>
                 </g>
               )
@@ -328,7 +328,7 @@ function SalesRentalChart({ chartPoints = [], loading = false }) {
                   fontSize="10.5"
                   fontWeight="600"
                 >
-                  Sales: ₹{Math.round(hoveredPoint.salesRaw || (hoveredPoint.sales * 1000)).toLocaleString('en-IN')}
+                  Sales: QAR {Math.round(hoveredPoint.salesRaw || (hoveredPoint.sales * 1000)).toLocaleString('en-US')}
                 </text>
                 <circle cx="13" cy="45" r="3" fill="#9ca3af" />
                 <text
@@ -338,7 +338,7 @@ function SalesRentalChart({ chartPoints = [], loading = false }) {
                   fontSize="10.5"
                   fontWeight="500"
                 >
-                  Rentals: ₹{Math.round(hoveredPoint.rentalsRaw || (hoveredPoint.rentals * 1000)).toLocaleString('en-IN')}
+                  Rentals: QAR {Math.round(hoveredPoint.rentalsRaw || (hoveredPoint.rentals * 1000)).toLocaleString('en-US')}
                 </text>
               </g>
             )}
@@ -893,7 +893,7 @@ export default function Dashboard({ searchQuery = '' }) {
     {
       id: 'orders',
       label: 'Total Orders',
-      value: (dashboardData.kpis?.orders?.value || 0).toLocaleString('en-IN'),
+      value: (dashboardData.kpis?.orders?.value || 0).toLocaleString('en-US'),
       growth: dashboardData.kpis?.orders?.growth || '+0%',
       isNegative: String(dashboardData.kpis?.orders?.growth || '').startsWith('-'),
       icon: CubeIcon,
@@ -901,7 +901,7 @@ export default function Dashboard({ searchQuery = '' }) {
     {
       id: 'customers',
       label: 'Total Customers',
-      value: (dashboardData.kpis?.customers?.value || 0).toLocaleString('en-IN'),
+      value: (dashboardData.kpis?.customers?.value || 0).toLocaleString('en-US'),
       growth: dashboardData.kpis?.customers?.growth || '+0%',
       isNegative: String(dashboardData.kpis?.customers?.growth || '').startsWith('-'),
       icon: UserOutlineIcon,

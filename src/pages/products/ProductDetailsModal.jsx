@@ -3,8 +3,8 @@ import { CloseIcon, PencilIcon } from '../../components/common/Icons'
 import { getFullProductImageUrl } from '../../services/productService'
 
 function formatCurrency(amount) {
-  if (amount === null || amount === undefined || isNaN(amount)) return '₹0.00'
-  return `₹${Number(amount).toLocaleString('en-IN', {
+  if (amount === null || amount === undefined || isNaN(amount)) return 'QAR 0.00'
+  return `QAR ${Number(amount).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`
@@ -258,12 +258,12 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                       ? 'Not Available for Rent'
                       : (product.rentPrice ||
                           (product.rentPerMonth
-                            ? `₹${Number(product.rentPerMonth).toLocaleString('en-IN')}/mo`
+                            ? `QAR ${Number(product.rentPerMonth).toLocaleString('en-US')}/mo`
                             : 'Not Configured'))}
                   </p>
                   {product.type !== 'Buy Only' && product.deposit && (
                     <p className="text-[11px] text-[#6b7280]">
-                      Deposit: ₹{Number(product.deposit).toLocaleString('en-IN')}
+                      Deposit: QAR {Number(product.deposit).toLocaleString('en-US')}
                     </p>
                   )}
                 </div>
@@ -291,17 +291,17 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                     <span className="font-bold text-[#14532d] block leading-tight">
                       {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0
                         ? 'Free Shipping & Delivery'
-                        : `Paid Delivery: ₹${Number(product.deliveryCharge || 0)}`}
+                        : `Paid Delivery: QAR ${Number(product.deliveryCharge || 0)}`}
                     </span>
                     <span className="text-[11px] text-[#166534]">
                       {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0
                         ? 'Standard delivery is free on all orders for this product.'
-                        : `Shipping fee of ₹${Number(product.deliveryCharge || 0)} applies per item at checkout.`}
+                        : `Shipping fee of QAR ${Number(product.deliveryCharge || 0)} applies per item at checkout.`}
                     </span>
                   </div>
                 </div>
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                  {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0 ? 'Free' : `₹${product.deliveryCharge}`}
+                  {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0 ? 'Free' : `QAR ${product.deliveryCharge}`}
                 </span>
               </div>
 

@@ -32,7 +32,7 @@ const CATEGORY_FILTERS = [
 const ITEMS_PER_PAGE = 8
 
 function formatMoney(amount) {
-  return `₹${Number(amount || 0).toLocaleString('en-IN')}`
+  return `QAR ${Number(amount || 0).toLocaleString('en-US')}`
 }
 
 function getInitials(name = '') {
@@ -492,7 +492,7 @@ function RecordPaymentModal({ isOpen, onClose, onRecord, isRecording }) {
 
             <div>
               <label className="block text-[13px] font-medium text-[#374151] mb-1.5">
-                Amount (₹) <span className="text-[#dc1414]">*</span>
+                Amount (QAR) <span className="text-[#dc1414]">*</span>
               </label>
               <input
                 type="number"
@@ -760,7 +760,7 @@ export default function Payments({ globalSearch = '' }) {
       'Category',
       'Customer',
       'Method',
-      'Amount (INR)',
+      'Amount (QAR)',
       'Date',
       'Status',
     ]

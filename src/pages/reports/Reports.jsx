@@ -15,7 +15,7 @@ import productService from '../../services/productService'
 const DATE_RANGES = ['Last 7 Days', 'Last 30 Days', 'Last 90 Days', 'This Year']
 
 function formatCurrency(val) {
-  return `₹${Math.round(Number(val) || 0).toLocaleString('en-IN')}`
+  return `QAR ${Math.round(Number(val) || 0).toLocaleString('en-US')}`
 }
 
 function DownloadIcon({ className = 'w-4 h-4' }) {
@@ -85,7 +85,7 @@ function RevenueGroupedBarChart({ bars = [], maxBarY = 50, loading = false }) {
             Revenue Comparison
           </h2>
           <p className="text-[12px] font-normal text-[#6b7280]">
-            Product Sales vs Rental Income (₹ in Thousands)
+            Product Sales vs Rental Income (QAR in Thousands)
           </p>
         </div>
         <div className="flex items-center gap-4 text-[12px] font-medium text-[#374151]">
@@ -145,7 +145,7 @@ function RevenueGroupedBarChart({ bars = [], maxBarY = 50, loading = false }) {
                     fontSize="11"
                     fontWeight="500"
                   >
-                    {tick === 0 ? '0' : `₹${tick}k`}
+                    {tick === 0 ? '0' : `QAR ${tick}k`}
                   </text>
                 </g>
               )
@@ -254,7 +254,7 @@ function RevenueGroupedBarChart({ bars = [], maxBarY = 50, loading = false }) {
                   fontSize="10.5"
                   fontWeight="600"
                 >
-                  Sales: ₹{Math.round(effectiveBars[hoveredIdx].salesRaw || effectiveBars[hoveredIdx].sales * 1000).toLocaleString('en-IN')}
+                  Sales: QAR {Math.round(effectiveBars[hoveredIdx].salesRaw || effectiveBars[hoveredIdx].sales * 1000).toLocaleString('en-US')}
                 </text>
                 <circle cx="13" cy="46" r="3" fill="#9ca3af" />
                 <text
@@ -264,7 +264,7 @@ function RevenueGroupedBarChart({ bars = [], maxBarY = 50, loading = false }) {
                   fontSize="10.5"
                   fontWeight="500"
                 >
-                  Rentals: ₹{Math.round(effectiveBars[hoveredIdx].rentalsRaw || effectiveBars[hoveredIdx].rentals * 1000).toLocaleString('en-IN')}
+                  Rentals: QAR {Math.round(effectiveBars[hoveredIdx].rentalsRaw || effectiveBars[hoveredIdx].rentals * 1000).toLocaleString('en-US')}
                 </text>
               </g>
             )}
@@ -287,8 +287,8 @@ export default function Reports({ globalSearch = '' }) {
   // Dynamic Reports Data State
   const [reportsData, setReportsData] = useState({
     kpis: [
-      { label: 'Gross Revenue', value: '₹0', growth: '+0%', icon: 'CreditCardIcon' },
-      { label: 'Avg. Order Value', value: '₹0', growth: '+0%', icon: 'CartIcon' },
+      { label: 'Gross Revenue', value: 'QAR 0', growth: '+0%', icon: 'CreditCardIcon' },
+      { label: 'Avg. Order Value', value: 'QAR 0', growth: '+0%', icon: 'CartIcon' },
       { label: 'Rental Utilization', value: '0%', growth: '+0%', icon: 'BarChartIcon' },
       { label: 'Repeat Customers', value: '0%', growth: '+0%', icon: 'UsersIcon' },
     ],
@@ -409,7 +409,7 @@ export default function Reports({ globalSearch = '' }) {
   const handleExportMainReport = () => {
     downloadCsv(
       `prestige-report-${dateRange.toLowerCase().replace(/\s+/g, '-')}.csv`,
-      ['Rank', 'Product Name', 'Category', 'Units Sold', 'Active Rentals', 'Revenue (INR)', 'Growth'],
+      ['Rank', 'Product Name', 'Category', 'Units Sold', 'Active Rentals', 'Revenue (QAR)', 'Growth'],
       sortedProducts.map((p, idx) => [
         idx + 1,
         `"${p.name}"`,
@@ -760,7 +760,7 @@ export default function Reports({ globalSearch = '' }) {
                   onClick: () =>
                     downloadCsv(
                       'sales-category-summary.csv',
-                      ['Category', 'Share %', 'Revenue (INR)'],
+                      ['Category', 'Share %', 'Revenue (QAR)'],
                       (reportsData.categories || []).map((c) => [
                         `"${c.name}"`,
                         `"${c.share}%"`,
@@ -774,7 +774,7 @@ export default function Reports({ globalSearch = '' }) {
                   onClick: () =>
                     downloadCsv(
                       'rental-performance.csv',
-                      ['Product', 'Category', 'Active Rentals', 'Revenue (INR)'],
+                      ['Product', 'Category', 'Active Rentals', 'Revenue (QAR)'],
                       (reportsData.topProducts || []).map((p) => [
                         `"${p.name}"`,
                         `"${p.category || 'General'}"`,
