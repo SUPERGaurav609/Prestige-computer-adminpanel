@@ -98,10 +98,7 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                   <img
                     src={activeImage}
                     alt={product.name || 'Product'}
-                    onError={(e) => {
-                      e.currentTarget.onerror = null
-                      e.currentTarget.src = '/uploads/dell-inspiron-15.jpg'
-                    }}
+                    onError={(e) => { e.currentTarget.style.display = 'none' }}
                     className="max-w-full max-h-full object-contain drop-shadow-[0_8px_16px_rgba(15,23,42,0.12)] transition-transform duration-200 group-hover:scale-105"
                   />
                 ) : (
@@ -139,10 +136,7 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                       <img
                         src={imgUrl}
                         alt={`Thumb ${idx + 1}`}
-                        onError={(e) => {
-                          e.currentTarget.onerror = null
-                          e.currentTarget.src = '/uploads/dell-inspiron-15.jpg'
-                        }}
+                        onError={(e) => { e.currentTarget.style.display = 'none' }}
                         className="w-full h-full object-contain"
                       />
                     </button>
@@ -182,28 +176,9 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[#6b7280]">Offering Type:</span>
-                  <span className="font-semibold text-[#111827]">
-                    {product.type || 'Buy & Rent'}
-                  </span>
+                  <span className="text-[#6b7280]">Condition:</span>
+                  <span className="font-semibold text-[#111827]">{product.condition || 'Not specified'}</span>
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-[#6b7280]">Customer Rating:</span>
-                  <div className="flex items-center gap-1 font-semibold text-[#d97706]">
-                    <span>★ {product.rating || 4.8}</span>
-                    <span className="text-[11px] font-normal text-[#6b7280]">
-                      ({product.reviewCount || product.numReviews || 0} reviews)
-                    </span>
-                  </div>
-                </div>
-
-                {product.soldCount && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#6b7280]">Sales Volume:</span>
-                    <span className="font-medium text-[#111827]">{product.soldCount}</span>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -238,7 +213,7 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
               </div>
 
               {/* Pricing Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[#f8f9fb] rounded-xl border border-[#e5e7eb] p-3.5">
+              <div className="grid grid-cols-2 gap-3 bg-[#f8f9fb] rounded-xl border border-[#e5e7eb] p-3.5">
                 <div className="space-y-0.5">
                   <p className="text-[11px] text-[#6b7280] uppercase tracking-wide">Selling Price</p>
                   <p className="text-[18px] font-black text-[#dc1414]">
@@ -250,59 +225,16 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                     </p>
                   )}
                 </div>
-
                 <div className="space-y-0.5">
-                  <p className="text-[11px] text-[#6b7280] uppercase tracking-wide">Monthly Rent</p>
-                  <p className="text-[16px] font-bold text-[#111827]">
-                    {product.type === 'Buy Only'
-                      ? 'Not Available for Rent'
-                      : (product.rentPrice ||
-                          (product.rentPerMonth
-                            ? `QAR ${Number(product.rentPerMonth).toLocaleString('en-US')}/mo`
-                            : 'Not Configured'))}
+                  <p className="text-[11px] text-[#6b7280] uppercase tracking-wide">SKU</p>
+                  <p className="text-[13px] font-semibold text-[#111827] font-mono break-words">
+                    {product.sku || 'Not assigned'}
                   </p>
-                  {product.type !== 'Buy Only' && product.deposit && (
-                    <p className="text-[11px] text-[#6b7280]">
-                      Deposit: QAR {Number(product.deposit).toLocaleString('en-US')}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-0.5 col-span-2 sm:col-span-1">
-                  <p className="text-[11px] text-[#6b7280] uppercase tracking-wide">Discount / EMI</p>
-                  <p className="text-[13px] font-semibold text-[#15803d]">
-                    {product.discount || 'Special Price'}
-                  </p>
-                  {product.emi && (
-                    <p className="text-[11px] text-[#6b7280] truncate">
-                      EMI: {product.emi}
-                    </p>
-                  )}
                 </div>
               </div>
 
-              {/* Delivery & Shipping Info Card */}
-              <div className="bg-[#f0fdf4] rounded-xl border border-[#bbf7d0] p-3 flex items-center justify-between text-[12.5px]">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-lg bg-[#dcfce7] text-[#15803d] flex items-center justify-center font-bold">
-                    🚚
-                  </span>
-                  <div>
-                    <span className="font-bold text-[#14532d] block leading-tight">
-                      {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0
-                        ? 'Free Shipping & Delivery'
-                        : `Paid Delivery: QAR ${Number(product.deliveryCharge || 0)}`}
-                    </span>
-                    <span className="text-[11px] text-[#166534]">
-                      {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0
-                        ? 'Standard delivery is free on all orders for this product.'
-                        : `Shipping fee of QAR ${Number(product.deliveryCharge || 0)} applies per item at checkout.`}
-                    </span>
-                  </div>
-                </div>
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                  {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0 ? 'Free' : `QAR ${product.deliveryCharge}`}
-                </span>
+              <div className="bg-[#f8f9fb] rounded-xl border border-[#e5e7eb] p-3 text-[12.5px] text-[#374151]">
+                Delivery fee and estimated window are quoted by Qatar area at checkout.
               </div>
 
               {/* Technical Specifications */}
@@ -342,14 +274,14 @@ export default function ProductDetailsModal({ product, onClose, onEdit }) {
                   <div className="p-2.5 rounded-lg border border-[#e5e7eb] bg-white">
                     <span className="text-[#6b7280] block text-[11px]">Graphics (GPU)</span>
                     <span className="font-semibold text-[#111827]">
-                      {specs.graphics || 'Integrated'}
+                      {specs.graphics || 'Not specified'}
                     </span>
                   </div>
 
                   <div className="p-2.5 rounded-lg border border-[#e5e7eb] bg-white">
                     <span className="text-[#6b7280] block text-[11px]">Operating System</span>
                     <span className="font-semibold text-[#111827]">
-                      {specs.os || 'Windows 11'}
+                      {specs.os || 'Not specified'}
                     </span>
                   </div>
 

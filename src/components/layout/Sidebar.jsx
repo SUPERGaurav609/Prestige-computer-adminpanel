@@ -2,7 +2,6 @@ import { NavLink } from 'react-router-dom'
 import { SIDEBAR_NAV_ITEMS } from '../../constants/navigation'
 import {
   BarChartIcon,
-  CalendarIcon,
   CartIcon,
   CategoriesIcon,
   ChevronRightIcon,
@@ -28,7 +27,6 @@ const ICON_MAP = {
   flyers: FlyerIcon,
   inventory: InventoryIcon,
   orders: CartIcon,
-  rentals: CalendarIcon,
   customers: UsersIcon,
   enquiries: MailIcon,
   payments: CreditCardIcon,

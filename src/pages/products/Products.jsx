@@ -15,7 +15,6 @@ import ProductDetailsModal from './ProductDetailsModal'
 import Pagination from '../../components/common/Pagination'
 
 const STATUSES = ['All Status', 'Active', 'Inactive', 'Out of Stock', 'Draft']
-const PRODUCT_TYPES = ['Buy & Rent', 'Buy Only', 'Rent Only']
 const ITEMS_PER_PAGE = 6
 
 function formatPrice(value) {
@@ -114,9 +113,16 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
       editingProduct?.category ||
       (categories[0]?.name || 'Laptops'),
   )
-  const [type, setType] = useState(editingProduct?.type || 'Buy & Rent')
   const [status, setStatus] = useState(editingProduct?.status || 'Active')
   const [warranty, setWarranty] = useState(editingProduct?.warranty || '')
+  const [condition, setCondition] = useState(editingProduct?.condition || '')
+  const [preOwnedGrade, setPreOwnedGrade] = useState(editingProduct?.preOwnedGrade || '')
+  const [testedCondition, setTestedCondition] = useState(editingProduct?.testedCondition || '')
+  const [knownDefects, setKnownDefects] = useState(editingProduct?.knownDefects || '')
+  const [boxContents, setBoxContents] = useState(editingProduct?.boxContents || '')
+  const [warrantyProvider, setWarrantyProvider] = useState(editingProduct?.warrantyProvider || '')
+  const [returnsTerms, setReturnsTerms] = useState(editingProduct?.returnsTerms || '')
+  const [deliveryTerms, setDeliveryTerms] = useState(editingProduct?.deliveryTerms || '')
 
   // Pricing & Stock
   const [price, setPrice] = useState(
@@ -126,21 +132,8 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
     editingProduct?.comparePrice ? String(editingProduct.comparePrice) : (editingProduct?.originalPrice ? String(editingProduct.originalPrice) : ''),
   )
   const [stock, setStock] = useState(
-    editingProduct?.stock !== undefined ? String(editingProduct.stock) : '15',
+    editingProduct?.stock !== undefined ? String(editingProduct.stock) : '0',
   )
-  const [rentPrice, setRentPrice] = useState(
-    editingProduct?.rentPerMonth ? String(editingProduct.rentPerMonth) : (editingProduct?.rentPrice ? String(editingProduct.rentPrice).replace(/[^\d.]/g, '') : ''),
-  )
-  const [deposit, setDeposit] = useState(
-    editingProduct?.deposit ? String(editingProduct.deposit) : '',
-  )
-  const [isFreeDelivery, setIsFreeDelivery] = useState(
-    editingProduct?.isFreeDelivery !== undefined ? Boolean(editingProduct.isFreeDelivery) : true,
-  )
-  const [deliveryCharge, setDeliveryCharge] = useState(
-    editingProduct?.deliveryCharge !== undefined ? String(editingProduct.deliveryCharge) : '0',
-  )
-
   // Images state: can contain objects { id, name, url, file? }
   const [images, setImages] = useState(() => {
     if (!editingProduct) return []
@@ -162,6 +155,7 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
 
   // Hardware Specifications
   const [specs, setSpecs] = useState({
+    ...editingProduct?.specs,
     processor: editingProduct?.specs?.processor || editingProduct?.specs?.cpu || '',
     ram: editingProduct?.specs?.ram || '',
     storage: editingProduct?.specs?.storage || '',
@@ -185,8 +179,6 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
   const [error, setError] = useState('')
 
   if (!isOpen) return null
-
-  const showRentalFields = type === 'Buy & Rent' || type === 'Rent Only'
 
   const handleFilesAdded = (fileList) => {
     const files = Array.from(fileList || []).filter((f) =>
@@ -264,9 +256,21 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
       setError('Please enter a product name.')
       return
     }
+    if (!sku.trim()) {
+      setError('A unique SKU is required for every product listing.')
+      return
+    }
+    if (!condition) {
+      setError('Select the product condition.')
+      return
+    }
+    if (condition === 'Pre-Owned' && !preOwnedGrade.trim()) {
+      setError('A pre-owned grade is required for this listing.')
+      return
+    }
     const parsedPrice = Number.parseFloat(price)
     const parsedStock = Number.parseInt(stock, 10)
-    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+    if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
       setError('Please enter a valid price.')
       return
     }
@@ -274,11 +278,22 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
       setError('Please enter a valid stock quantity.')
       return
     }
+    if (status === 'Active' && parsedStock > 0) {
+      if (images.length < 4) {
+        setError('An active in-stock listing needs at least four genuine product photos.')
+        return
+      }
+      if (!warranty.trim() || !warrantyProvider.trim() || !returnsTerms.trim() || !boxContents.trim()) {
+        setError('Add the verified warranty provider, duration, return terms, and box contents before activating this listing.')
+        return
+      }
+      if (condition === 'Pre-Owned' && (!testedCondition.trim() || !knownDefects.trim())) {
+        setError('Pre-owned listings require tested condition and known-defect details.')
+        return
+      }
+    }
 
     const parsedCompare = Number.parseFloat(comparePrice)
-    const parsedRent = Number.parseFloat(rentPrice)
-    const parsedDeposit = Number.parseFloat(deposit)
-
     const cleanCustomSpecs = customSpecs.filter(
       (row) => row.key.trim() && row.value.trim(),
     )
@@ -289,38 +304,24 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
 
       const formData = new FormData()
       formData.append('name', name.trim())
-      formData.append('brand', brand.trim() || 'Prestige')
+      formData.append('brand', brand.trim())
       formData.append('sku', sku.trim())
       formData.append('category', category)
       formData.append('price', String(parsedPrice))
       if (!Number.isNaN(parsedCompare)) formData.append('comparePrice', String(parsedCompare))
       
-      // Dynamic Rental Price & Terms Handling
-      if (type === 'Buy & Rent' || type === 'Rent Only') {
-        if (!Number.isNaN(parsedRent) && parsedRent > 0) {
-          formData.append('rentPerMonth', String(parsedRent))
-          formData.append('rentPrice', `QAR ${parsedRent.toLocaleString('en-US')}/mo`)
-        } else {
-          formData.append('rentPerMonth', '0')
-          formData.append('rentPrice', '')
-        }
-        if (!Number.isNaN(parsedDeposit) && parsedDeposit >= 0) {
-          formData.append('deposit', String(parsedDeposit))
-        } else {
-          formData.append('deposit', '0')
-        }
-      } else {
-        formData.append('rentPerMonth', '0')
-        formData.append('rentPrice', '')
-        formData.append('deposit', '0')
-      }
-
       formData.append('stock', String(parsedStock))
-      formData.append('isFreeDelivery', String(isFreeDelivery))
-      formData.append('deliveryCharge', String(isFreeDelivery ? 0 : (Number.parseFloat(deliveryCharge) || 0)))
-      formData.append('type', type)
+      formData.append('type', 'Buy Only')
       formData.append('status', status)
       formData.append('warranty', warranty.trim())
+      formData.append('condition', condition)
+      formData.append('preOwnedGrade', preOwnedGrade.trim())
+      formData.append('testedCondition', testedCondition.trim())
+      formData.append('knownDefects', knownDefects.trim())
+      formData.append('boxContents', boxContents.trim())
+      formData.append('warrantyProvider', warrantyProvider.trim())
+      formData.append('returnsTerms', returnsTerms.trim())
+      formData.append('deliveryTerms', deliveryTerms.trim())
       formData.append('description', description.trim())
       formData.append('specs', JSON.stringify(specs))
       formData.append('customSpecs', JSON.stringify(cleanCustomSpecs))
@@ -393,7 +394,7 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
                   Product Images
                 </h4>
                 <p className="text-[12px] text-[#6b7280]">
-                  Upload up to 5 high-resolution photos. First image will be primary.
+                  For computers, upload front, side, rear and port photos in order. Keep all photos genuine to this item.
                 </p>
               </div>
               <span className="text-[11.5px] font-medium text-[#6b7280]">
@@ -519,10 +520,11 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
 
               <div>
                 <label className="block text-[12px] font-medium text-[#374151] mb-1.5">
-                  SKU (Stock Keeping Unit)
+                  SKU (Stock Keeping Unit) *
                 </label>
                 <input
                   type="text"
+                  required
                   value={sku}
                   onChange={(e) => setSku(e.target.value)}
                   placeholder="e.g. PCS-DL-INS15"
@@ -552,18 +554,12 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
 
               <div>
                 <label className="block text-[12px] font-medium text-[#374151] mb-1.5">
-                  Offering Type
+                  Condition
                 </label>
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                  className={inputClass}
-                >
-                  {PRODUCT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
+                <select value={condition} onChange={(e) => setCondition(e.target.value)} className={inputClass} required>
+                  <option value="">Select condition</option>
+                  <option value="Brand-New">Brand-New</option>
+                  <option value="Pre-Owned">Pre-Owned</option>
                 </select>
               </div>
             </div>
@@ -646,187 +642,40 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
                   type="text"
                   value={warranty}
                   onChange={(e) => setWarranty(e.target.value)}
-                  placeholder="e.g. 1 Year Official Onsite Warranty"
+                  placeholder="Enter verified warranty terms for this item"
                   className={inputClass}
                 />
               </div>
             </div>
 
-            {/* DEDICATED RENTAL PRICING & CONFIGURATION BOX */}
-            {showRentalFields && (
-              <div className="mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50/50 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#dc1414] animate-pulse" />
-                    <h5 className="text-[13px] font-bold text-[#111827]">
-                      Rental Pricing & Terms Configuration
-                    </h5>
-                  </div>
-                  <span className="text-[10.5px] font-bold text-[#dc1414] bg-white border border-rose-200 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    {type}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                      Monthly Rental Rate (QAR/month) <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#6b7280]">
-                        QAR
-                      </span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={rentPrice}
-                        onChange={(e) => setRentPrice(e.target.value)}
-                        placeholder="250"
-                        className={`${inputClass} pl-12`}
-                      />
-                    </div>
-                    <p className="mt-1 text-[11px] text-[#6b7280]">
-                      The monthly recurring fee billed to the customer.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                      Refundable Security Deposit (QAR)
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#6b7280]">
-                        QAR
-                      </span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={deposit}
-                        onChange={(e) => setDeposit(e.target.value)}
-                        placeholder="500"
-                        className={`${inputClass} pl-12`}
-                      />
-                    </div>
-                    <p className="mt-1 text-[11px] text-[#6b7280]">
-                      100% refundable upon device return after QC.
-                    </p>
-                  </div>
-                </div>
-
-                {Number(rentPrice) > 0 && (
-                  <div className="p-2.5 rounded-lg bg-white border border-rose-200/80 flex items-center justify-between text-xs">
-                    <span className="text-gray-600 font-medium">Storefront Button Preview:</span>
-                    <span className="font-bold text-[#dc1414] bg-rose-50 px-2.5 py-1 rounded border border-rose-200">
-                      Rent from QAR {Number(rentPrice).toLocaleString('en-US')}/mo
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
           </section>
 
-          {/* SECTION: SHIPPING & DELIVERY */}
           <section className="space-y-3.5 border-t border-[#eef0f4] pt-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-[12.5px] font-semibold text-[#111827]">
-                  Shipping & Delivery Charges
-                </h4>
-                <p className="text-[12px] text-[#6b7280]">
-                  Set whether this product qualifies for Free Delivery or requires an additional shipping charge.
-                </p>
-              </div>
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isFreeDelivery ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
-                {isFreeDelivery ? '✓ Free Delivery' : `Paid: QAR ${Number(deliveryCharge || 0)}`}
-              </span>
-            </div>
-
+            <h4 className="text-[12.5px] font-semibold text-[#111827]">Item-specific purchase information</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Delivery Type Option 1: Free Delivery */}
-              <label
-                className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                  isFreeDelivery
-                    ? 'border-[#dc1414] bg-red-50/20 ring-1 ring-[#dc1414]/20'
-                    : 'border-[#d6dae2] bg-[#f8f9fb] hover:border-gray-400'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="deliveryType"
-                  checked={isFreeDelivery}
-                  onChange={() => {
-                    setIsFreeDelivery(true)
-                    setDeliveryCharge('0')
-                  }}
-                  className="mt-0.5 text-[#dc1414] focus:ring-[#dc1414]"
-                />
-                <div>
-                  <span className="text-[13px] font-bold text-[#111827] block">
-                    Free Delivery
-                  </span>
-                  <span className="text-[11.5px] text-[#6b7280] leading-snug block mt-0.5">
-                    Customers will not be charged any shipping fee for this item.
-                  </span>
-                </div>
-              </label>
-
-              {/* Delivery Type Option 2: Paid Delivery */}
-              <label
-                className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                  !isFreeDelivery
-                    ? 'border-[#dc1414] bg-red-50/20 ring-1 ring-[#dc1414]/20'
-                    : 'border-[#d6dae2] bg-[#f8f9fb] hover:border-gray-400'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="deliveryType"
-                  checked={!isFreeDelivery}
-                  onChange={() => {
-                    setIsFreeDelivery(false)
-                    if (!deliveryCharge || deliveryCharge === '0') setDeliveryCharge('150')
-                  }}
-                  className="mt-0.5 text-[#dc1414] focus:ring-[#dc1414]"
-                />
-                <div className="flex-1">
-                  <span className="text-[13px] font-bold text-[#111827] block">
-                    Paid Delivery Charge
-                  </span>
-                  <span className="text-[11.5px] text-[#6b7280] leading-snug block mt-0.5">
-                    Add a shipping charge that gets calculated dynamically into cart and checkout.
-                  </span>
-                </div>
-              </label>
-            </div>
-
-            {!isFreeDelivery && (
-              <div className="pt-1">
-                <label className="block text-[12px] font-medium text-[#374151] mb-1.5">
-                  Delivery Charge Amount (QAR) <span className="text-red-500">*</span>
-                </label>
-                <div className="relative max-w-xs">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-[12px] font-bold">
-                    QAR
-                  </span>
+              {[
+                ['Pre-owned grade', preOwnedGrade, setPreOwnedGrade],
+                ['Tested condition', testedCondition, setTestedCondition],
+                ['Known defects', knownDefects, setKnownDefects],
+                ['Box contents', boxContents, setBoxContents],
+                ['Warranty provider', warrantyProvider, setWarrantyProvider],
+                ['Returns / exchanges terms', returnsTerms, setReturnsTerms],
+                ['Delivery inspection terms', deliveryTerms, setDeliveryTerms],
+              ].map(([label, value, setter]) => (
+                <label key={label} className="block text-[12px] font-medium text-[#374151]">
+                  {label}
                   <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    required={!isFreeDelivery}
-                    value={deliveryCharge}
-                    onChange={(e) => setDeliveryCharge(e.target.value)}
-                    placeholder="e.g. 30"
-                    className={`${inputClass} pl-12`}
-                    className={`${inputClass} pl-8`}
+                    type="text"
+                    value={value}
+                    onChange={(event) => setter(event.target.value)}
+                    className={`${inputClass} mt-1`}
                   />
-                </div>
-                <p className="text-[11px] text-[#6b7280] mt-1">
-                  This charge will be applied to the order subtotal when a customer buys this product.
-                </p>
-              </div>
-            )}
+                </label>
+              ))}
+            </div>
+            <p className="text-[12px] text-[#64748b]">
+              Delivery fees and estimated windows are set by Qatar area and zone at checkout, not per product.
+            </p>
           </section>
 
           {/* SECTION 4: HARDWARE SPECIFICATIONS */}
@@ -969,13 +818,14 @@ function ProductModal({ isOpen, editingProduct, onClose, onSave, categories = []
           {/* SECTION 6: DESCRIPTION */}
           <section className="space-y-2 border-t border-[#eef0f4] pt-5">
             <label className="block text-[12px] font-medium text-[#374151]">
-              Product Description
+              Product Description (two verified sentences) *
             </label>
             <textarea
               rows={4}
+              required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detailed description of features, materials, and warranty information..."
+              placeholder="Describe who this item suits and state verified product facts. Do not add unverified claims."
               className={inputClass}
             />
           </section>
@@ -1183,7 +1033,7 @@ export default function Products({ globalSearch = '' }) {
             Products
           </h1>
           <p className="mt-0.5 text-[12.5px] sm:text-[13px] font-normal text-[#525866]">
-            Manage your product catalog, prices, stock and rental options.
+            Manage product listings, exact configurations, prices and stock.
           </p>
         </div>
 
@@ -1343,20 +1193,15 @@ export default function Products({ globalSearch = '' }) {
                       </td>
                       <td className="py-3.5 px-3 font-medium text-[#111827]">
                         <div>{formatPrice(product.price)}</div>
-                        {product.type !== 'Buy Only' && (Number(product.rentPerMonth) > 0 || product.rentPrice) && (
-                          <div className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#dc1414] bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded mt-0.5">
-                            Rent: {product.rentPrice || `QAR ${Number(product.rentPerMonth).toLocaleString('en-US')}/mo`}
-                          </div>
-                        )}
-                        <span className="text-[10.5px] font-medium text-emerald-600 block leading-tight mt-0.5">
-                          {product.isFreeDelivery !== false && Number(product.deliveryCharge || 0) === 0 ? 'Free Delivery' : `+QAR ${product.deliveryCharge} delivery`}
+                        <span className="text-[10.5px] font-medium text-[#64748b] block leading-tight mt-0.5">
+                          Delivery fee quoted by area at checkout
                         </span>
                       </td>
                       <td className="py-3.5 px-3 text-center font-medium text-[#111827]">
-                        {product.stock ?? 15}
+                        {product.stock ?? 0}
                       </td>
                       <td className="py-3.5 px-3 font-medium text-[#374151]">
-                        {product.type || 'Buy & Rent'}
+                        Product sale
                       </td>
                       <td className="py-3.5 px-3 text-center">
                         <StatusBadge
@@ -1423,7 +1268,7 @@ export default function Products({ globalSearch = '' }) {
               const pid = product._id || product.id
               const rawImg = product.image || (typeof product.images?.[0] === 'string' ? product.images[0] : product.images?.[0]?.url) || ''
               const mainImg = getFullProductImageUrl(rawImg)
-              const catDisplay = product.categoryName || product.category?.name || product.category || 'Laptops'
+              const catDisplay = product.categoryName || product.category?.name || product.category || 'Uncategorized'
 
               return (
                 <div
@@ -1451,7 +1296,7 @@ export default function Products({ globalSearch = '' }) {
                           {product.name || product.title}
                         </button>
                         <p className="text-[12px] font-normal text-[#6b7280]">
-                          {catDisplay} &bull; {product.type || 'Buy & Rent'}
+                          {catDisplay}
                         </p>
                       </div>
                     </div>
@@ -1469,7 +1314,7 @@ export default function Products({ globalSearch = '' }) {
                       <span className="text-[#4b5563]">
                         Stock:{' '}
                         <strong className="font-medium text-[#111827]">
-                          {product.stock ?? 15}
+                          {product.stock ?? 0}
                         </strong>
                       </span>
                     </div>

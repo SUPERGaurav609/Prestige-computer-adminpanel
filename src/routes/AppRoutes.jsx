@@ -13,7 +13,6 @@ import Inventory from '../pages/inventory/Inventory'
 import Orders from '../pages/orders/Orders'
 import Payments from '../pages/payments/Payments'
 import Products from '../pages/products/Products'
-import Rentals from '../pages/rentals/Rentals'
 import Reports from '../pages/reports/Reports'
 import Reviews from '../pages/reviews/Reviews'
 import Policies from '../pages/policies/Policies'
@@ -105,10 +104,6 @@ export default function AppRoutes() {
         <Route
           path="orders"
           element={<Orders globalSearch={searchQuery} />}
-        />
-        <Route
-          path="rentals"
-          element={<Rentals globalSearch={searchQuery} />}
         />
         <Route
           path="customers"

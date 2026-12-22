@@ -15,7 +15,6 @@ import categoryService, {
 } from '../../services/categoryService'
 import Pagination from '../../components/common/Pagination'
 
-const TYPES = ['All Types', 'Buy & Rent', 'Buy Only', 'Rent Only']
 const STATUSES = ['All Status', 'Active', 'Hidden']
 const ITEMS_PER_PAGE = 8
 const ICON_OPTIONS = [
@@ -162,7 +161,6 @@ function CategoryModal({ isOpen, editingCategory, onClose, onSave }) {
   const [description, setDescription] = useState(
     editingCategory?.description || '',
   )
-  const [type, setType] = useState(editingCategory?.type || 'Buy & Rent')
   const [status, setStatus] = useState(editingCategory?.status || 'Active')
   const [iconType, setIconType] = useState(
     editingCategory?.iconType || 'laptop',
@@ -220,7 +218,6 @@ function CategoryModal({ isOpen, editingCategory, onClose, onSave }) {
         payload.append('name', name.trim())
         payload.append('slug', cleanSlug)
         payload.append('description', description.trim())
-        payload.append('type', type)
         payload.append('status', status)
         payload.append('iconType', iconType)
         payload.append('image', imageFile)
@@ -229,7 +226,6 @@ function CategoryModal({ isOpen, editingCategory, onClose, onSave }) {
           name: name.trim(),
           slug: cleanSlug,
           description: description.trim(),
-          type,
           status,
           iconType,
           image: imagePreview,
@@ -429,23 +425,6 @@ function CategoryModal({ isOpen, editingCategory, onClose, onSave }) {
 
             <div>
               <label className="block text-[13px] font-medium text-[#374151] mb-1.5">
-                Type
-              </label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                className="w-full rounded-lg border border-[#d6dae2] bg-[#f8f9fb] px-3 py-2.5 text-[13px] text-[#111827] focus:border-[#dc1414] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#dc1414]/15"
-              >
-                {TYPES.filter((t) => t !== 'All Types').map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[13px] font-medium text-[#374151] mb-1.5">
                 Status
               </label>
               <select
@@ -489,7 +468,6 @@ export default function Categories({ globalSearch = '' }) {
   const [categories, setCategories] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [localSearch, setLocalSearch] = useState('')
-  const [selectedType, setSelectedType] = useState('All Types')
   const [selectedStatus, setSelectedStatus] = useState('All Status')
   const [currentPage, setCurrentPage] = useState(1)
   const [modalState, setModalState] = useState({ open: false, category: null })
@@ -551,15 +529,12 @@ export default function Categories({ globalSearch = '' }) {
         item.slug.toLowerCase().includes(combinedSearch) ||
         item.description?.toLowerCase().includes(combinedSearch)
 
-      const matchesType =
-        selectedType === 'All Types' || item.type === selectedType
-
       const matchesStatus =
         selectedStatus === 'All Status' || item.status === selectedStatus
 
-      return matchesSearch && matchesType && matchesStatus
+      return matchesSearch && matchesStatus
     })
-  }, [categories, combinedSearch, selectedType, selectedStatus])
+  }, [categories, combinedSearch, selectedStatus])
 
   const totalPages = Math.max(1, Math.ceil(filteredCategories.length / ITEMS_PER_PAGE))
   const safePage = Math.min(Math.max(1, currentPage), totalPages)
@@ -572,10 +547,6 @@ export default function Categories({ globalSearch = '' }) {
   const stats = useMemo(() => {
     const activeCount = categories.filter((c) => c.status === 'Active' || c.isActive).length
     const totalLinked = categories.reduce((sum, c) => sum + (c.productCount || 0), 0)
-    const rentalEnabled = categories.filter(
-      (c) => c.type === 'Buy & Rent' || c.type === 'Rent Only',
-    ).length
-
     return [
       {
         label: 'Total Categories',
@@ -591,11 +562,6 @@ export default function Categories({ globalSearch = '' }) {
         label: 'Products Linked',
         value: totalLinked,
         icon: CubeIcon,
-      },
-      {
-        label: 'Rental Enabled',
-        value: rentalEnabled,
-        icon: CategoriesIcon,
       },
     ]
   }, [categories])
@@ -682,7 +648,7 @@ export default function Categories({ globalSearch = '' }) {
             Categories
           </h1>
           <p className="mt-0.5 text-[12.5px] sm:text-[13px] font-normal text-[#525866]">
-            Manage product categories, dynamic thumbnails, rental availability, and storefront visibility.
+            Manage product categories, thumbnails, and storefront visibility.
           </p>
         </div>
 
@@ -714,7 +680,7 @@ export default function Categories({ globalSearch = '' }) {
       )}
 
       {/* Quick Summary Stats */}
-      <section className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+      <section className="grid grid-cols-2 xl:grid-cols-3 gap-3.5">
         {stats.map((stat) => {
           const Icon = stat.icon
           return (
@@ -754,32 +720,8 @@ export default function Categories({ globalSearch = '' }) {
           </div>
         </div>
 
-        {/* Type & Status Dropdowns */}
+        {/* Status filter */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
-          <div className="flex items-center gap-2.5">
-            <label
-              htmlFor="cat-type-filter"
-              className="text-[12.5px] font-medium text-[#1f2937] whitespace-nowrap"
-            >
-              Type:
-            </label>
-            <div className="relative flex-1 sm:w-[180px]">
-              <select
-                id="cat-type-filter"
-                value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value)}
-                className="w-full appearance-none rounded-lg border border-[#d6dae2] bg-white pl-3.5 pr-9 py-2.5 text-[12.5px] font-medium text-[#1f2937] shadow-[0_1px_2px_rgba(16,24,40,0.03)] focus:border-[#dc1414] focus:outline-none focus:ring-2 focus:ring-[#dc1414]/15 cursor-pointer"
-              >
-                {TYPES.map((typeOption) => (
-                  <option key={typeOption} value={typeOption}>
-                    {typeOption}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="w-4 h-4 text-[#4b5563] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
-            </div>
-          </div>
-
           <div className="flex items-center gap-2.5">
             <label
               htmlFor="cat-status-filter"
@@ -823,7 +765,6 @@ export default function Categories({ globalSearch = '' }) {
                     <th className="py-3.5 pl-5 pr-3">Category</th>
                     <th className="py-3.5 px-3">Description</th>
                     <th className="py-3.5 px-3 text-center">Products</th>
-                    <th className="py-3.5 px-3">Type</th>
                     <th className="py-3.5 px-3 text-center">Status</th>
                     <th className="py-3.5 pl-3 pr-5 text-right">Actions</th>
                   </tr>
@@ -862,9 +803,6 @@ export default function Categories({ globalSearch = '' }) {
                             <span className="inline-flex items-center justify-center min-w-[36px] px-2.5 py-0.5 rounded-md bg-[#f3f4f6] text-[13px] font-medium text-[#111827]">
                               {category.productCount || 0}
                             </span>
-                          </td>
-                          <td className="py-3.5 px-3 font-medium text-[#374151] whitespace-nowrap">
-                            {category.type || 'Buy & Rent'}
                           </td>
                           <td className="py-3.5 px-3 text-center">
                             <StatusBadge
@@ -934,7 +872,7 @@ export default function Categories({ globalSearch = '' }) {
                               {category.name}
                             </p>
                             <p className="text-[12px] font-normal text-[#6b7280]">
-                              /{category.slug} &bull; {category.type}
+                              /{category.slug}
                             </p>
                           </div>
                         </div>

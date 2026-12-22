@@ -2,30 +2,40 @@ import { useState, useEffect, useMemo } from 'react'
 import { flyerService, getFullFlyerImageUrl } from '../../services/flyerService'
 
 const CATEGORY_OPTIONS = [
-  { label: 'Gaming Division', value: 'Gaming Division', slug: 'gaming', accent: '#dc1414' },
-  { label: 'Business & Enterprise', value: 'Business & Enterprise', slug: 'business', accent: '#2563eb' },
-  { label: 'Genuine Pre-Owned', value: 'Genuine Pre-Owned', slug: 'pre-owned', accent: '#059669' },
+  { label: 'Gaming Division', value: 'Gaming Division', slug: 'gaming', accent: '#C51630' },
+  { label: 'Business & Enterprise', value: 'Business & Enterprise', slug: 'business', accent: '#C51630' },
+  { label: 'Genuine Pre-Owned', value: 'Genuine Pre-Owned', slug: 'pre-owned', accent: '#C51630' },
 ]
 
-const BADGE_PRESETS = [
-  'Valid This Week',
-  'Corporate & Retail',
-  'Limited Stock',
-  'Weekend Special',
-  'New Arrivals',
-]
-
-const COLOR_PRESETS = ['#dc1414', '#2563eb', '#059669', '#7c3aed', '#ea580c']
+const COLOR_PRESETS = ['#C51630', '#101318', '#64748B']
 
 const getDefaultExpiryDate = (days = 7) => {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return d.toISOString().split('T')[0]
+  const dateParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Qatar',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const values = Object.fromEntries(dateParts.map(({ type, value }) => [type, value]))
+  const qatarDate = new Date(`${values.year}-${values.month}-${values.day}T00:00:00Z`)
+  qatarDate.setUTCDate(qatarDate.getUTCDate() + days)
+  return qatarDate.toISOString().slice(0, 10)
+}
+
+const getQatarDateInput = (value) => {
+  if (!value) return ''
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Qatar',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(value))
+  const values = Object.fromEntries(parts.map(({ type, value: part }) => [type, part]))
+  return `${values.year}-${values.month}-${values.day}`
 }
 
 const isFlyerExpired = (f) => {
-  if (f.isExpired !== undefined) return f.isExpired
-  if (!f.validUntil) return false
+  if (!f.validUntil) return true
   return new Date(f.validUntil) < new Date()
 }
 
@@ -44,21 +54,22 @@ export default function Flyers({ globalSearch = '' }) {
   const [formData, setFormData] = useState({
     title: '',
     titleAr: '',
+    subtitle: '',
+    subtitleAr: '',
     issueNumber: 'Issue 01',
     category: 'Gaming Division',
     categoryAr: '',
     categorySlug: 'gaming',
-    dateBadge: 'Valid This Week',
-    dateBadgeAr: 'ساري هذا الأسبوع',
-    productCount: '48 Products Inside',
-    productCountAr: '48 منتج متوفر بالنشرة',
     accentColor: '#dc1414',
     bgBorder: '#fca5a5',
     coverImage: '/banner/product.png',
+    coverImageAr: '',
     link: '/products?category=gaming',
-    whatsappMessage: 'Hi Prestige Computers, I want to inquire about the Weekly Flier deals.',
+    productSkus: '',
+    whatsappMessage: 'Hi Prestige Computers, I want information about this campaign.',
     isActive: true,
     sortOrder: 0,
+    validFrom: '',
     validUntil: getDefaultExpiryDate(7),
   })
   const [imageFile, setImageFile] = useState(null)
@@ -111,21 +122,22 @@ export default function Flyers({ globalSearch = '' }) {
     setFormData({
       title: '',
       titleAr: '',
+      subtitle: '',
+      subtitleAr: '',
       issueNumber: `Issue 0${flyers.length + 1}`,
       category: 'Gaming Division',
       categoryAr: 'قسم الألعاب الاحترافية',
       categorySlug: 'gaming',
-      dateBadge: 'Valid This Week',
-      dateBadgeAr: 'ساري هذا الأسبوع',
-      productCount: '48 Products Inside',
-      productCountAr: '48 منتج متوفر بالنشرة',
       accentColor: '#dc1414',
       bgBorder: '#fca5a5',
       coverImage: '/banner/product.png',
+      coverImageAr: '',
       link: '/products?category=gaming',
-      whatsappMessage: 'Hi Prestige Computers, I want to inquire about the Weekly Flier deals.',
+      productSkus: '',
+      whatsappMessage: 'Hi Prestige Computers, I want information about this campaign.',
       isActive: true,
       sortOrder: flyers.length + 1,
+      validFrom: '',
       validUntil: getDefaultExpiryDate(7),
     })
     setImageFile(null)
@@ -138,22 +150,23 @@ export default function Flyers({ globalSearch = '' }) {
     setFormData({
       title: flyer.title || '',
       titleAr: flyer.titleAr || '',
+      subtitle: flyer.subtitle || '',
+      subtitleAr: flyer.subtitleAr || '',
       issueNumber: flyer.issueNumber || 'Issue 01',
       category: flyer.category || 'Gaming Division',
       categoryAr: flyer.categoryAr || '',
       categorySlug: flyer.categorySlug || 'gaming',
-      dateBadge: flyer.dateBadge || 'Valid This Week',
-      dateBadgeAr: flyer.dateBadgeAr || 'ساري هذا الأسبوع',
-      productCount: flyer.productCount || '48 Products Inside',
-      productCountAr: flyer.productCountAr || '48 منتج متوفر بالنشرة',
       accentColor: flyer.accentColor || '#dc1414',
       bgBorder: flyer.bgBorder || '#fca5a5',
       coverImage: flyer.coverImage || '/banner/product.png',
+      coverImageAr: flyer.coverImageAr || '',
       link: flyer.link || '/products?category=gaming',
-      whatsappMessage: flyer.whatsappMessage || '',
+      productSkus: Array.isArray(flyer.productSkus) ? flyer.productSkus.join(', ') : flyer.productSkus || '',
+      whatsappMessage: flyer.whatsappMessage || 'Hi Prestige Computers, I want information about this campaign.',
       isActive: flyer.isActive !== false,
       sortOrder: flyer.sortOrder ?? 0,
-      validUntil: flyer.validUntil ? new Date(flyer.validUntil).toISOString().split('T')[0] : '',
+      validFrom: getQatarDateInput(flyer.validFrom),
+      validUntil: getQatarDateInput(flyer.validUntil),
     })
     setImageFile(null)
     setImagePreview(getFullFlyerImageUrl(flyer.coverImage))
@@ -284,10 +297,10 @@ export default function Flyers({ globalSearch = '' }) {
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-[#111827] tracking-tight flex items-center gap-2.5">
             <span className="w-2.5 h-6 rounded-full bg-[#dc1414]" />
-            <span>Weekly Promotional Fliers</span>
+            <span>Campaign Management</span>
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#4b5563] font-medium">
-            Publish and manage interactive digital flyers for Gaming, Business & Genuine Pre-Owned divisions
+            Publish bilingual campaigns with Qatar-time schedules and live catalog products
           </p>
         </div>
 
@@ -371,7 +384,7 @@ export default function Flyers({ globalSearch = '' }) {
       {loading ? (
         <div className="py-16 text-center text-[#6b7280]">
           <div className="w-8 h-8 border-2 border-[#dc1414] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-medium">Loading Weekly Fliers from Database...</p>
+          <p className="text-sm font-medium">Loading campaigns...</p>
         </div>
       ) : filteredFlyers.length === 0 ? (
         <div className="bg-white border border-[#e5e7eb] rounded-xl p-12 text-center text-[#6b7280] shadow-xs">
@@ -388,6 +401,7 @@ export default function Flyers({ globalSearch = '' }) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredFlyers.map((flier) => {
             const expired = isFlyerExpired(flier)
+            const scheduled = flier.validFrom && new Date(flier.validFrom) > new Date()
             return (
               <div
                 key={flier._id}
@@ -403,24 +417,17 @@ export default function Flyers({ globalSearch = '' }) {
                   {/* Badge Row */}
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span
-                        className="px-2.5 py-0.5 rounded-full text-[10.5px] font-black uppercase text-white tracking-wider shadow-xs"
-                        style={{ backgroundColor: expired ? '#991b1b' : (flier.accentColor || '#dc1414') }}
-                      >
-                        {expired ? 'EXPIRED' : flier.dateBadge}
+                      <span className="px-2.5 py-1 rounded-full bg-soft-grey text-charcoal text-[10.5px] font-bold">
+                        {expired ? 'Expired' : scheduled ? 'Scheduled' : flier.isActive ? 'Active' : 'Hidden'}
                       </span>
-                      {expired ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-red-100 text-red-700 border border-red-300">
-                          ⚠️ Offer Ended
+                      {flier.validUntil && (
+                        <span className="text-[11px] font-medium text-[#64748b]">
+                          Ends {getQatarDateInput(flier.validUntil)}
                         </span>
-                      ) : flier.validUntil ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Valid till {new Date(flier.validUntil).toLocaleDateString()}
-                        </span>
-                      ) : null}
+                      )}
                     </div>
                     <span className="text-[11.5px] font-bold text-[#6b7280]">
-                      {flier.productCount}
+                      {flier.productSkus?.length ? `${flier.productSkus.length} SKU-linked` : 'Collection fallback'}
                     </span>
                   </div>
 
@@ -541,7 +548,7 @@ export default function Flyers({ globalSearch = '' }) {
           >
             <div className="flex items-center justify-between pb-4 border-b border-[#e5e7eb] mb-4">
               <h2 className="text-lg font-black text-[#111827]">
-                {editingFlyer ? 'Edit Promotional Flier' : 'Publish New Weekly Flier'}
+                {editingFlyer ? 'Edit Campaign' : 'Publish Campaign'}
               </h2>
               <button
                 type="button"
@@ -583,6 +590,28 @@ export default function Flyers({ globalSearch = '' }) {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">Campaign description (English)</label>
+                  <textarea
+                    rows={2}
+                    value={formData.subtitle}
+                    onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">Campaign description (Arabic)</label>
+                  <textarea
+                    rows={2}
+                    dir="rtl"
+                    value={formData.subtitleAr}
+                    onChange={(e) => setFormData({ ...formData, subtitleAr: e.target.value })}
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827]"
+                  />
+                </div>
+              </div>
+
               {/* Division / Category & Issue */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -615,47 +644,6 @@ export default function Flyers({ globalSearch = '' }) {
                 </div>
               </div>
 
-              {/* Badge & Products Count */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#374151] mb-1">
-                    Date / Offer Badge
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.dateBadge}
-                    onChange={(e) => setFormData({ ...formData, dateBadge: e.target.value })}
-                    placeholder="Valid This Week"
-                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
-                  />
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {BADGE_PRESETS.map((bp) => (
-                      <button
-                        key={bp}
-                        type="button"
-                        onClick={() => setFormData({ ...formData, dateBadge: bp })}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-[#4b5563] hover:bg-gray-200"
-                      >
-                        {bp}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#374151] mb-1">
-                    Product Count Inside
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.productCount}
-                    onChange={(e) => setFormData({ ...formData, productCount: e.target.value })}
-                    placeholder="e.g. 48 Products Inside"
-                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
-                  />
-                </div>
-              </div>
-
               {/* Accent Color */}
               <div>
                 <label className="block text-xs font-bold text-[#374151] mb-1">
@@ -682,11 +670,11 @@ export default function Flyers({ globalSearch = '' }) {
                 </div>
               </div>
 
-              {/* Validity & Expiry Date (Auto-Expired Detection) */}
+              {/* Schedule dates are interpreted in Qatar time by the API. */}
               <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between flex-wrap gap-1">
                   <label className="block text-xs font-bold text-[#111827]">
-                    Validity / Expiry Date (تاريخ انتهاء الصلاحية)
+                    Campaign schedule (Qatar time)
                   </label>
                   {formData.validUntil && new Date(formData.validUntil) < new Date() && (
                     <span className="text-[10.5px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
@@ -694,12 +682,27 @@ export default function Flyers({ globalSearch = '' }) {
                     </span>
                   )}
                 </div>
-                <input
-                  type="date"
-                  value={formData.validUntil}
-                  onChange={(e) => setFormData({ ...formData, validUntil: e.target.value })}
-                  className="w-full bg-white border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:outline-none focus:border-[#dc1414]"
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="text-xs font-semibold text-[#374151]">
+                    Starts (optional)
+                    <input
+                      type="date"
+                      value={formData.validFrom}
+                      onChange={(e) => setFormData({ ...formData, validFrom: e.target.value })}
+                      className="mt-1 w-full bg-white border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827]"
+                    />
+                  </label>
+                  <label className="text-xs font-semibold text-[#374151]">
+                    Expires (required)
+                    <input
+                      type="date"
+                      required
+                      value={formData.validUntil}
+                      onChange={(e) => setFormData({ ...formData, validUntil: e.target.value })}
+                      className="mt-1 w-full bg-white border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827]"
+                    />
+                  </label>
+                </div>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <span className="text-[11px] text-[#6b7280] font-medium mr-1">Quick Presets:</span>
                   <button
@@ -723,16 +726,9 @@ export default function Flyers({ globalSearch = '' }) {
                   >
                     +30 Days (1 Month)
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, validUntil: '' })}
-                    className="text-[10.5px] px-2 py-1 rounded bg-white border border-gray-200 text-gray-500 hover:bg-gray-100 cursor-pointer"
-                  >
-                    Clear (Never Expire)
-                  </button>
                 </div>
                 <p className="text-[11px] text-[#6b7280]">
-                  Jab yeh date pass ho jayegi, flyer par website & admin me auto <strong>"EXPIRED"</strong> status show hoga jab tak new flier add ya renew na ho.
+                  This campaign is hidden automatically before its start date and after its expiry date.
                 </p>
               </div>
 
@@ -756,6 +752,19 @@ export default function Flyers({ globalSearch = '' }) {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-[#374151] mb-1">
+                  Arabic artwork URL (optional)
+                </label>
+                <input
+                  type="url"
+                  value={formData.coverImageAr}
+                  onChange={(e) => setFormData({ ...formData, coverImageAr: e.target.value })}
+                  placeholder="https://..."
+                  className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827]"
+                />
+              </div>
+
               {/* Target Link & Sort Order */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -769,6 +778,22 @@ export default function Flyers({ globalSearch = '' }) {
                     placeholder="/products?category=gaming"
                     className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                    Campaign product SKUs
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.productSkus}
+                    onChange={(e) => setFormData({ ...formData, productSkus: e.target.value })}
+                    placeholder="SKU-001, SKU-002"
+                    className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827]"
+                  />
+                  <p className="mt-1 text-[11px] text-[#64748b]">
+                    Only active, in-stock SKUs are accepted. Product prices and stock are loaded live from the catalog.
+                  </p>
                 </div>
 
                 <div>
