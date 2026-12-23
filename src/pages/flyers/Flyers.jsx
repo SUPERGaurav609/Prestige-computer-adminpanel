@@ -68,6 +68,7 @@ export default function Flyers({ globalSearch = '' }) {
     productSkus: '',
     whatsappMessage: 'Hi Prestige Computers, I want information about this campaign.',
     isActive: true,
+    isBanner: false,
     sortOrder: 0,
     validFrom: '',
     validUntil: getDefaultExpiryDate(7),
@@ -80,20 +81,22 @@ export default function Flyers({ globalSearch = '' }) {
     setTimeout(() => setToast(null), 3500)
   }
 
-  const loadFlyers = async () => {
-    try {
-      setLoading(true)
-      const data = await flyerService.getFlyers()
-      setFlyers(data)
-    } catch (err) {
-      showToast(err.message || 'Failed to load flyers', 'error')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    loadFlyers()
+    let active = true
+    flyerService
+      .getFlyers()
+      .then((data) => {
+        if (active) setFlyers(data)
+      })
+      .catch((err) => {
+        if (active) showToast(err.message || 'Failed to load flyers', 'error')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   const filteredFlyers = useMemo(() => {
@@ -102,8 +105,9 @@ export default function Flyers({ globalSearch = '' }) {
       const expired = isFlyerExpired(f)
       const matchCat =
         selectedCategory === 'All' ||
-        (selectedCategory === 'expired' && expired) ||
-        (selectedCategory === 'active' && f.isActive && !expired) ||
+        (selectedCategory === 'banner' && f.isBanner) ||
+        (selectedCategory === 'expired' && !f.isBanner && expired) ||
+        (selectedCategory === 'active' && f.isActive && (f.isBanner || !expired)) ||
         (f.categorySlug || '').toLowerCase() === selectedCategory.toLowerCase() ||
         (f.category || '').toLowerCase() === selectedCategory.toLowerCase()
 
@@ -117,31 +121,33 @@ export default function Flyers({ globalSearch = '' }) {
     })
   }, [flyers, selectedCategory, search, globalSearch])
 
-  const openCreateModal = () => {
+  const openCreateModal = (bannerMode = false) => {
+    const isBanner = bannerMode === true
     setEditingFlyer(null)
     setFormData({
       title: '',
       titleAr: '',
       subtitle: '',
       subtitleAr: '',
-      issueNumber: `Issue 0${flyers.length + 1}`,
-      category: 'Gaming Division',
-      categoryAr: 'قسم الألعاب الاحترافية',
-      categorySlug: 'gaming',
+      issueNumber: isBanner ? 'Banner' : `Issue 0${flyers.length + 1}`,
+      category: isBanner ? 'Banner' : 'Gaming Division',
+      categoryAr: isBanner ? '' : 'قسم الألعاب الاحترافية',
+      categorySlug: isBanner ? 'banner' : 'gaming',
       accentColor: '#dc1414',
       bgBorder: '#fca5a5',
-      coverImage: '/banner/product.png',
+      coverImage: isBanner ? '' : '/banner/product.png',
       coverImageAr: '',
-      link: '/products?category=gaming',
+      link: '/products',
       productSkus: '',
       whatsappMessage: 'Hi Prestige Computers, I want information about this campaign.',
       isActive: true,
+      isBanner,
       sortOrder: flyers.length + 1,
       validFrom: '',
-      validUntil: getDefaultExpiryDate(7),
+      validUntil: isBanner ? '' : getDefaultExpiryDate(7),
     })
     setImageFile(null)
-    setImagePreview('/banner/product.png')
+    setImagePreview(isBanner ? '' : '/banner/product.png')
     setModalOpen(true)
   }
 
@@ -164,6 +170,7 @@ export default function Flyers({ globalSearch = '' }) {
       productSkus: Array.isArray(flyer.productSkus) ? flyer.productSkus.join(', ') : flyer.productSkus || '',
       whatsappMessage: flyer.whatsappMessage || 'Hi Prestige Computers, I want information about this campaign.',
       isActive: flyer.isActive !== false,
+      isBanner: Boolean(flyer.isBanner),
       sortOrder: flyer.sortOrder ?? 0,
       validFrom: getQatarDateInput(flyer.validFrom),
       validUntil: getQatarDateInput(flyer.validUntil),
@@ -195,7 +202,12 @@ export default function Flyers({ globalSearch = '' }) {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    if (!formData.title.trim()) {
+    if (formData.isBanner) {
+      if (!imageFile && !formData.coverImage) {
+        showToast('Please select a banner image to upload', 'error')
+        return
+      }
+    } else if (!formData.title.trim()) {
       showToast('Title is required', 'error')
       return
     }
@@ -269,8 +281,9 @@ export default function Flyers({ globalSearch = '' }) {
 
   const stats = {
     total: flyers.length,
-    active: flyers.filter((f) => f.isActive && !isFlyerExpired(f)).length,
-    expired: flyers.filter(isFlyerExpired).length,
+    active: flyers.filter((f) => f.isActive && (f.isBanner || !isFlyerExpired(f))).length,
+    banners: flyers.filter((f) => f.isBanner).length,
+    expired: flyers.filter((f) => !f.isBanner && isFlyerExpired(f)).length,
     gaming: flyers.filter((f) => f.categorySlug === 'gaming').length,
     business: flyers.filter((f) => f.categorySlug === 'business').length,
     preowned: flyers.filter((f) => f.categorySlug === 'pre-owned').length,
@@ -304,14 +317,24 @@ export default function Flyers({ globalSearch = '' }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#dc1414] hover:bg-[#b91010] active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
-        >
-          <span className="text-base leading-none">+</span>
-          <span>Publish New Flier</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => openCreateModal(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-[#1f2937] active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
+          >
+            <span className="text-base leading-none">+</span>
+            <span>Upload Home Banner</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openCreateModal(false)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#dc1414] hover:bg-[#b91010] active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
+          >
+            <span className="text-base leading-none">+</span>
+            <span>Publish New Flier</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Stats Strip */}
@@ -343,7 +366,7 @@ export default function Flyers({ globalSearch = '' }) {
       {/* Controls Bar: Search & Category Filters */}
       <div className="bg-white border border-[#e5e7eb] rounded-xl p-3 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          {['All', 'active', 'expired', 'gaming', 'business', 'pre-owned'].map((cat) => (
+          {['All', 'banner', 'active', 'expired', 'gaming', 'business', 'pre-owned'].map((cat) => (
             <button
               key={cat}
               type="button"
@@ -358,6 +381,8 @@ export default function Flyers({ globalSearch = '' }) {
             >
               {cat === 'All'
                 ? 'All Divisions'
+                : cat === 'banner'
+                ? `Home Banners (${stats.banners})`
                 : cat === 'active'
                 ? `Active (${stats.active})`
                 : cat === 'expired'
@@ -418,9 +443,11 @@ export default function Flyers({ globalSearch = '' }) {
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="px-2.5 py-1 rounded-full bg-soft-grey text-charcoal text-[10.5px] font-bold">
-                        {expired ? 'Expired' : scheduled ? 'Scheduled' : flier.isActive ? 'Active' : 'Hidden'}
+                        {flier.isBanner
+                          ? (flier.isActive ? 'Permanent Banner' : 'Hidden Banner')
+                          : (expired ? 'Expired' : scheduled ? 'Scheduled' : flier.isActive ? 'Active' : 'Hidden')}
                       </span>
-                      {flier.validUntil && (
+                      {!flier.isBanner && flier.validUntil && (
                         <span className="text-[11px] font-medium text-[#64748b]">
                           Ends {getQatarDateInput(flier.validUntil)}
                         </span>
@@ -548,7 +575,9 @@ export default function Flyers({ globalSearch = '' }) {
           >
             <div className="flex items-center justify-between pb-4 border-b border-[#e5e7eb] mb-4">
               <h2 className="text-lg font-black text-[#111827]">
-                {editingFlyer ? 'Edit Campaign' : 'Publish Campaign'}
+                {editingFlyer
+                  ? (formData.isBanner ? 'Edit Home Banner' : 'Edit Campaign')
+                  : (formData.isBanner ? 'Upload Home Banner' : 'Publish Campaign')}
               </h2>
               <button
                 type="button"
@@ -560,18 +589,83 @@ export default function Flyers({ globalSearch = '' }) {
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
+              {/* Mode Switcher: Flyer vs Permanent Home Banner */}
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#f3f4f6]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      isBanner: true,
+                      validFrom: '',
+                      validUntil: '',
+                    }))
+                  }
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    formData.isBanner
+                      ? 'bg-[#111827] text-white shadow-xs'
+                      : 'text-[#4b5563] hover:text-[#111827]'
+                  }`}
+                >
+                  Home Banner (No Expiry)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      isBanner: false,
+                      validUntil: prev.validUntil || getDefaultExpiryDate(7),
+                    }))
+                  }
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    !formData.isBanner
+                      ? 'bg-[#dc1414] text-white shadow-xs'
+                      : 'text-[#4b5563] hover:text-[#111827]'
+                  }`}
+                >
+                  Flyer / Campaign (Scheduled)
+                </button>
+              </div>
+
+              {formData.isBanner && (
+                <div className="rounded-xl bg-[#f8f9fb] border border-[#e5e7eb] p-4 space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold text-[#111827] mb-1">
+                      Banner Image (Required — Never Expires) *
+                    </label>
+                    <p className="text-[11px] text-[#6b7280] mb-2">
+                      Sirf banner image upload karein. Baaki sabhi fields optional hain.
+                    </p>
+                    <div className="flex items-center gap-3">
+                      {imagePreview && (
+                        <div className="w-24 h-16 rounded-lg bg-white border border-[#d6dae2] overflow-hidden flex items-center justify-center shrink-0 p-1">
+                          <img src={imagePreview} alt="Banner Preview" className="max-h-full max-w-full object-contain" />
+                        </div>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="text-xs text-[#6b7280] file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#111827] file:text-white file:text-xs file:font-bold hover:file:bg-[#374151] cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Title En & Ar */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-[#374151] mb-1">
-                    Flier Title (English) *
+                    {formData.isBanner ? 'Banner Title (Optional)' : 'Flier Title (English) *'}
                   </label>
                   <input
                     type="text"
-                    required
+                    required={!formData.isBanner}
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="e.g. Gaming Flier — Issue 01"
+                    placeholder={formData.isBanner ? 'Optional title...' : 'e.g. Gaming Flier — Issue 01'}
                     className="w-full bg-[#f8f9fb] border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827] focus:bg-white focus:outline-none focus:border-[#dc1414]"
                   />
                 </div>
@@ -670,7 +764,8 @@ export default function Flyers({ globalSearch = '' }) {
                 </div>
               </div>
 
-              {/* Schedule dates are interpreted in Qatar time by the API. */}
+              {/* Schedule dates (only for Flyer/Campaign mode; Home Banners never expire) */}
+              {!formData.isBanner && (
               <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between flex-wrap gap-1">
                   <label className="block text-xs font-bold text-[#111827]">
@@ -696,7 +791,7 @@ export default function Flyers({ globalSearch = '' }) {
                     Expires (required)
                     <input
                       type="date"
-                      required
+                      required={!formData.isBanner}
                       value={formData.validUntil}
                       onChange={(e) => setFormData({ ...formData, validUntil: e.target.value })}
                       className="mt-1 w-full bg-white border border-[#d6dae2] rounded-lg px-3 py-2 text-xs text-[#111827]"
@@ -731,8 +826,10 @@ export default function Flyers({ globalSearch = '' }) {
                   This campaign is hidden automatically before its start date and after its expiry date.
                 </p>
               </div>
+              )}
 
-              {/* Cover Image Upload / URL */}
+              {/* Cover Image Upload / URL (for Flyer mode) */}
+              {!formData.isBanner && (
               <div>
                 <label className="block text-xs font-bold text-[#374151] mb-1">
                   Cover Mockup Image
@@ -751,6 +848,7 @@ export default function Flyers({ globalSearch = '' }) {
                   />
                 </div>
               </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold text-[#374151] mb-1">
