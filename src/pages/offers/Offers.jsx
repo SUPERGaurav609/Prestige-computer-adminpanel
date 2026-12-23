@@ -1,153 +1,190 @@
-import { useState } from 'react';
-import { offerService } from '../../services/offerService';
+import { useEffect, useState } from 'react';
+import { BACKEND_ORIGIN, offerService } from '../../services/offerService';
+
+const OFFER_CATEGORIES = [
+  { slug: 'gaming', label: 'Gaming' },
+  { slug: 'pre-owned', label: 'Pre-Owned' },
+  { slug: 'business', label: 'Business' },
+];
 
 export default function Offers() {
+  const [selectedCategory, setSelectedCategory] = useState('gaming');
+  const [pdfs, setPdfs] = useState([]);
   const [uploading, setUploading] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-  const [result, setResult] = useState(null);
+  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const handleDownload = async () => {
-    setDownloading(true);
-    setError('');
+  const loadPdfs = async () => {
     try {
-      await offerService.downloadTemplate();
+      const res = await offerService.getOfferPdfs();
+      if (res?.success && Array.isArray(res.data)) {
+        setPdfs(res.data);
+      }
     } catch {
-      setError('Failed to download template. Make sure backend is running.');
-    } finally {
-      setDownloading(false);
+      // ignore initial load error
     }
   };
 
-  const handleUpload = async (e) => {
-    const file = e.target.files[0];
+  useEffect(() => {
+    let active = true;
+    offerService.getOfferPdfs()
+      .then((res) => {
+        if (active && res?.success && Array.isArray(res.data)) {
+          setPdfs(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const handlePdfUpload = async (e) => {
+    const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    setResult(null);
+    setMessage('');
     setError('');
     try {
-      const res = await offerService.uploadExcel(file);
-      if (res.success) {
-        setResult(res);
+      const res = await offerService.uploadOfferPdf(selectedCategory, file);
+      if (res?.success) {
+        setMessage(res.message || 'Offer PDF uploaded successfully.');
+        await loadPdfs();
       } else {
-        setError(res.message || 'Upload failed');
+        setError(res?.message || 'Failed to upload PDF.');
       }
     } catch {
-      setError('Upload failed. Make sure backend is running.');
+      setError('Failed to upload PDF. Make sure backend is running.');
     } finally {
       setUploading(false);
       e.target.value = '';
     }
   };
 
-  const handleExpire = async () => {
+  const handleDelete = async (slug) => {
+    setMessage('');
     setError('');
-    setResult(null);
     try {
-      const res = await offerService.expireOffers();
-      setResult({ message: res.message, errors: [] });
+      const res = await offerService.deleteOfferPdf(slug);
+      if (res?.success) {
+        setMessage('Offer PDF removed.');
+        await loadPdfs();
+      } else {
+        setError(res?.message || 'Failed to remove PDF.');
+      }
     } catch {
-      setError('Failed to trigger expiry check.');
+      setError('Failed to remove PDF.');
     }
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-800 mb-2">Weekly Offers Management</h1>
-      <p className="text-gray-500 mb-8 text-sm">
-        Download the Excel template → Fill offer name, offer price & validity date → Upload back to apply offers automatically.
-        Offers auto-expire when validity date passes.
-      </p>
+    <div className="p-6 max-w-3xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-800">Category Offer PDFs</h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Select a category (Gaming, Pre-Owned, or Business) and upload its Offer PDF.
+        </p>
+      </div>
 
-      <div className="space-y-4">
-        {/* Step 1 */}
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="bg-blue-100 text-blue-700 font-bold text-sm px-3 py-1 rounded-full">Step 1</span>
-            <h2 className="font-semibold text-gray-700">Download Product Excel</h2>
+      {/* Category Select + PDF Upload Box */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
+            Select Category
+          </label>
+          <div className="grid grid-cols-3 gap-3">
+            {OFFER_CATEGORIES.map((cat) => {
+              const active = selectedCategory === cat.slug;
+              return (
+                <button
+                  key={cat.slug}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.slug)}
+                  className={`py-2.5 px-4 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-red-600 text-white border-red-600'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
           </div>
-          <p className="text-gray-500 text-sm mb-4">
-            Downloads all active products with their current prices. Fill in <strong>Offer Name</strong>, <strong>Offer Price</strong>, and <strong>Offer Valid Till</strong> columns.
-          </p>
-          <button
-            onClick={handleDownload}
-            disabled={downloading}
-            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
-          >
-            {downloading ? (
-              <><span className="animate-spin">⏳</span> Downloading...</>
-            ) : (
-              <><span>📥</span> Download Excel Template</>
-            )}
-          </button>
         </div>
 
-        {/* Step 2 */}
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="bg-green-100 text-green-700 font-bold text-sm px-3 py-1 rounded-full">Step 2</span>
-            <h2 className="font-semibold text-gray-700">Upload Updated Excel</h2>
-          </div>
-          <p className="text-gray-500 text-sm mb-4">
-            Upload the filled Excel file. Offers will be applied instantly to matching products.
-          </p>
-          <label className={`inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {uploading ? (
-              <><span className="animate-spin">⏳</span> Uploading...</>
-            ) : (
-              <><span>📤</span> Upload Excel File</>
-            )}
-            <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleUpload} disabled={uploading} />
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
+            Upload Offer PDF
+          </label>
+          <label
+            className={`inline-flex items-center gap-2 bg-gray-900 hover:bg-red-600 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              uploading ? 'opacity-50 pointer-events-none' : ''
+            }`}
+          >
+            <span>{uploading ? 'Uploading...' : `Upload PDF for ${OFFER_CATEGORIES.find((c) => c.slug === selectedCategory)?.label}`}</span>
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              className="hidden"
+              onChange={handlePdfUpload}
+              disabled={uploading}
+            />
           </label>
         </div>
 
-        {/* Manual expire trigger */}
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="bg-orange-100 text-orange-700 font-bold text-sm px-3 py-1 rounded-full">Manual</span>
-            <h2 className="font-semibold text-gray-700">Force Expire Check</h2>
+        {message && (
+          <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm font-medium text-emerald-700">
+            {message}
           </div>
-          <p className="text-gray-500 text-sm mb-4">
-            Manually trigger expiry check. Expired offers will revert to sell price immediately. (Auto runs every hour)
-          </p>
-          <button
-            onClick={handleExpire}
-            className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
-          >
-            <span>⏰</span> Run Expiry Check Now
-          </button>
-        </div>
+        )}
+        {error && (
+          <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm font-medium text-red-700">
+            {error}
+          </div>
+        )}
       </div>
 
-      {/* Result */}
-      {result && (
-        <div className="mt-6 bg-green-50 border border-green-200 rounded-xl p-4">
-          <p className="text-green-700 font-medium">✅ {result.message}</p>
-          {result.errors?.length > 0 && (
-            <ul className="mt-2 text-sm text-red-600 list-disc list-inside">
-              {result.errors.map((e, i) => <li key={i}>{e}</li>)}
-            </ul>
-          )}
+      {/* Uploaded PDFs List */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <h2 className="text-base font-bold text-gray-800 mb-4">Uploaded Offer PDFs</h2>
+        <div className="divide-y divide-gray-100">
+          {OFFER_CATEGORIES.map((cat) => {
+            const doc = pdfs.find((p) => p.categorySlug === cat.slug);
+            const fullUrl = doc?.pdfUrl
+              ? doc.pdfUrl.startsWith('http')
+                ? doc.pdfUrl
+                : `${BACKEND_ORIGIN}${doc.pdfUrl}`
+              : '';
+            return (
+              <div key={cat.slug} className="py-3 flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-sm font-bold text-gray-800">{cat.label}</div>
+                  <div className="text-xs text-gray-500">
+                    {doc ? (doc.fileName || 'Offer PDF uploaded') : 'No PDF uploaded yet'}
+                  </div>
+                </div>
+                {doc && (
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={fullUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                    >
+                      View PDF
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(cat.slug)}
+                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-      )}
-
-      {/* Error */}
-      {error && (
-        <div className="mt-6 bg-red-50 border border-red-200 rounded-xl p-4">
-          <p className="text-red-600 font-medium">❌ {error}</p>
-        </div>
-      )}
-
-      {/* Info box */}
-      <div className="mt-6 bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm text-gray-500">
-        <p className="font-medium text-gray-600 mb-1">📋 Excel Format Guide:</p>
-        <ul className="list-disc list-inside space-y-1">
-          <li><strong>Product Code (SKU)</strong> — Do not change this</li>
-          <li><strong>Offer Name</strong> — e.g. "Eid Sale", "Weekend Deal"</li>
-          <li><strong>Offer Price (QAR)</strong> — The discounted price</li>
-          <li><strong>Offer Valid Till (YYYY-MM-DD)</strong> — e.g. 2025-12-31</li>
-          <li>Leave Offer columns empty to skip that product</li>
-        </ul>
       </div>
     </div>
   );
